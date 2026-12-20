@@ -1,6 +1,6 @@
 [project]
 name = "ai-for-alexa"
-version = "0.0.1"
+version = "0.1.0"
 description = "Give your Alexa a real AI brain: LLM agent on top of Home Assistant."
 requires-python = ">=3.12,<3.13"
 license = "MIT"

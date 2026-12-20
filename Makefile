@@ -19,7 +19,7 @@ build:
 	docker build -t ghcr.io/natancabral/ai-for-alexa:dev .
 
 release:
-	@test -n "$(V)" || (echo "use: make release V=0.0.1" && exit 1)
+	@test -n "$(V)" || (echo "use: make release V=0.1.0" && exit 1)
 	git tag v$(V) && git push origin v$(V)
 
 .PHONY: dev test lint build release

@@ -84,6 +84,7 @@ function createWindow() {
     minWidth: 420,
     minHeight: 520,
     title: "AI for Alexa",
+    icon: path.join(ROOT, "build", "icon.png"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
