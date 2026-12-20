@@ -2,7 +2,7 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [SemVer](https://semver.org/lang/pt-BR/).
 
-## [0.1.0]
+## [0.0.1]
 
 ### Adicionado
 - Agente com tool calling sobre o Home Assistant, com confirmação para ações sensíveis.
