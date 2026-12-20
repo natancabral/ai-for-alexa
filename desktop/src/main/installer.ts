@@ -5,7 +5,7 @@ import path from "node:path";
 import { alexaServices, parseToken, PROXY_SCRIPT, quickTunnelUrl, type Tunnel } from "./alexa";
 import { docker, dockerEnv } from "./docker";
 
-const PUBLISHED = "ghcr.io/natancabraldev/ai-for-alexa:latest";
+const PUBLISHED = "ghcr.io/natancabral/ai-for-alexa:latest";
 const LOCAL = "ai-for-alexa:local";
 const HA_IMAGE = "ghcr.io/home-assistant/home-assistant:stable";
 
@@ -123,11 +123,52 @@ export function installState(dir: string): { alexa: boolean } {
   }
 }
 
+/** Como abrir o Docker Desktop em cada sistema; no Linux o serviço exige administrador. */
+export function dockerDesktop(platform: NodeJS.Platform): [string, string[]] | null {
+  if (platform === "darwin") return ["open", ["-a", "Docker"]];
+  if (platform === "win32") return ["C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe", []];
+  return null;
+}
+
+async function ensureDocker(say: Line): Promise<void> {
+  const ready = () => run(["info", "--format", "{{.ServerVersion}}"], () => undefined);
+  const first = await ready().then(() => null, (error: Error) => error);
+  if (!first) return;
+  if (first.message === "noDocker") throw first;
+  const launch = dockerDesktop(process.platform);
+  if (!launch) throw new Error("dockerOff");
+  say("startingDocker");
+  spawn(launch[0], launch[1], { detached: true, stdio: "ignore" }).on("error", () => undefined).unref();
+  for (let i = 0; i < 60; i++) {
+    await new Promise((done) => setTimeout(done, 2000));
+    if (await ready().then(() => true, () => false)) return;
+  }
+  throw new Error("dockerOff");
+}
+
+export async function output(args: string[]): Promise<string> {
+  let text = "";
+  await run(args, () => undefined, (chunk) => (text += chunk));
+  return text.trim();
+}
+
+/** Grava o endereço no painel, para o manual da Alexa mostrar o endpoint pronto. */
+const SAVE_URL = [
+  "import sys",
+  "from app.config import get_settings",
+  "from app.crypto import Crypto",
+  "from app.settings_store import SettingsStore",
+  "from app.store.db import Database",
+  "c = get_settings()",
+  "SettingsStore(Database(c.data_dir), Crypto(c.data_dir, c.afa_secret_key)).set('alexa_public_url', sys.argv[1])",
+].join("\n");
+
 async function findTunnelUrl(compose: string[]): Promise<string | null> {
+  const id = await output([...compose, "ps", "-q", "cloudflared"]);
+  // Só os registros desta execução: o endereço de antes de um reinício já não vale.
+  const since = await output(["inspect", "--format", "{{.State.StartedAt}}", id]);
   for (let i = 0; i < 15; i++) {
-    let logs = "";
-    await run([...compose, "logs", "--no-log-prefix", "cloudflared"], () => undefined, (text) => (logs += text));
-    const url = quickTunnelUrl(logs);
+    const url = quickTunnelUrl(await output(["logs", "--since", since, id]));
     if (url) return url;
     await new Promise((done) => setTimeout(done, 2000));
   }
@@ -156,9 +197,7 @@ export async function install(options: InstallOptions): Promise<InstallResult> {
   const typed = token.trim() ? parseToken(token) : null;
   if (alexa && token.trim() && !typed) throw new Error("badToken");
   say("findingDocker");
-  await run(["info", "--format", "{{.ServerVersion}}"], () => undefined).catch(() => {
-    throw new Error("dockerOff");
-  });
+  await ensureDocker(say);
   const stateFile = path.join(dir, "install.json");
   let state: { port?: number; haPort?: number | null } = {};
   try {
@@ -188,5 +227,9 @@ export async function install(options: InstallOptions): Promise<InstallResult> {
   if (!tunnel) return { url, haPort, alexa: null };
   say("openingTunnel");
   const address = tunnel === "quick" ? await findTunnelUrl(compose) : null;
+  if (address) {
+    // Se falhar, o endereço ainda aparece na tela de instalação.
+    await run([...compose, "exec", "-T", "ai-for-alexa", "python", "-c", SAVE_URL, address], log).catch(() => undefined);
+  }
   return { url, haPort, alexa: { tunnel, url: address && `${address}/alexa` } };
 }

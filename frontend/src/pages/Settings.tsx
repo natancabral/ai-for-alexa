@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../api/client";
@@ -5,7 +6,7 @@ import ExposureForm, { type Exposure } from "../components/ExposureForm";
 import ActionLog from "../components/ActionLog";
 import { ModelSelect, previewModels, ProviderForm, type ProviderDraft } from "../components/LlmConfig";
 import VoiceForm, { type Voice } from "../components/VoiceForm";
-import { Button, Card, Check, Chip, ErrorText, Input, Select } from "../components/ui";
+import { Button, Check, ErrorText, Input, Section, Select, Switch, Tabs } from "../components/ui";
 import SkillIdHelp from "../components/SkillIdHelp";
 import { useT } from "../i18n";
 import { useShallow } from "zustand/react/shallow";
@@ -26,18 +27,6 @@ type Values = Exposure & Voice & {
 
 type Tab = "general" | "ai" | "devices" | "voice" | "alexa" | "system";
 const TABS: Tab[] = ["general", "ai", "devices", "voice", "alexa", "system"];
-
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <Card className="space-y-3">
-      <div>
-        <h2 className="font-semibold">{title}</h2>
-        {hint && <p className="text-sm text-muted">{hint}</p>}
-      </div>
-      {children}
-    </Card>
-  );
-}
 
 /** Abas que editam configurações salvas; uma barra de salvar aparece quando há mudanças. */
 function Preferences({ tab, initial }: { tab: Tab; initial: Values }) {
@@ -72,6 +61,7 @@ function Preferences({ tab, initial }: { tab: Tab; initial: Values }) {
 
   return (
     <>
+      <div className="sections">
       {tab === "general" && (
         <>
           <Section title={t("setup.aiLanguage")}>
@@ -103,8 +93,9 @@ function Preferences({ tab, initial }: { tab: Tab; initial: Values }) {
           <Input label={t("alexa.tunnel")} value={values.cloudflare_tunnel_token} onChange={(e) => set({ cloudflare_tunnel_token: e.target.value })} />
         </Section>
       )}
+      </div>
       {(dirty || error != null) && (
-        <div className="sticky bottom-2 flex items-center gap-3 rounded-3xl border border-line bg-surface p-3 shadow-xl">
+        <div className="sticky bottom-4 flex flex-wrap items-center gap-3 rounded-[20px] border border-line-input bg-surface p-3 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           <span className="flex-1 text-sm">{error != null ? <ErrorText error={error} /> : t("settings.unsaved")}</span>
           <Button variant="ghost" onClick={() => { setValues(saved); setError(null); }}>{t("common.cancel")}</Button>
           <Button onClick={() => void save()}>{t("common.save")}</Button>
@@ -129,17 +120,19 @@ function SlotPicker({ title, hint, providers, value, onChange }: {
     queryFn: () => api<ModelInfo[]>(`/api/llm/providers/${id}/models`),
   });
   return (
-    <div className="space-y-2 border-t border-line pt-3 first:border-0 first:pt-0 ">
+    <div className="space-y-3 pb-3 last:pb-0">
       <div>
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-muted">{hint}</p>
+        <p className="text-[15px] font-medium">{title}</p>
+        <p className="text-[13px] text-muted">{hint}</p>
       </div>
-      <Select aria-label={title} value={id ?? ""} onChange={(e) => onChange(e.target.value ? { provider_id: Number(e.target.value), model: "" } : null)}>
-        <option value="">{t("llm.none")}</option>
-        {providers.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-      </Select>
-      {value && models.isLoading && <p className="animate-pulse text-sm text-muted">{t("llm.loadingModels")}</p>}
-      {value && !models.isLoading && <ModelSelect models={models.data ?? []} value={value.model} onChange={(model) => onChange({ ...value, model })} />}
+      <div className={value ? "grid items-end gap-3 sm:grid-cols-2" : ""}>
+        <Select label={value ? t("llm.provider") : undefined} aria-label={title} value={id ?? ""} onChange={(e) => onChange(e.target.value ? { provider_id: Number(e.target.value), model: "" } : null)}>
+          <option value="">{t("llm.none")}</option>
+          {providers.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+        </Select>
+        {value && models.isLoading && <p className="animate-pulse py-3 text-sm text-muted">{t("llm.loadingModels")}</p>}
+        {value && !models.isLoading && <ModelSelect models={models.data ?? []} value={value.model} onChange={(model) => onChange({ ...value, model })} />}
+      </div>
       <ErrorText error={models.error} />
     </div>
   );
@@ -178,15 +171,15 @@ function RoutingCard({ providers, initial }: { providers: Provider[]; initial: R
   }
 
   return (
-    <Section title={t("settings.routing")}>
+    <Section title={t("settings.routing")} hint={t("settings.routingHint")}>
       <SlotPicker title={t("llm.main")} hint={t("llm.mainHint")} providers={providers} value={routing.main} onChange={(main) => setRouting({ ...routing, main })} />
       <SlotPicker title={t("llm.fast")} hint={t("llm.fastHint")} providers={providers} value={routing.fast} onChange={(fast) => setRouting({ ...routing, fast })} />
       <SlotPicker title={t("llm.fallback")} hint={t("llm.fallbackHint")} providers={providers} value={routing.fallback[0] ?? null}
         onChange={(slot) => setRouting({ ...routing, fallback: slot ? [slot] : [] })} />
       <div className="flex items-center gap-3">
         <Button disabled={!dirty || busy || incomplete} onClick={() => void save()}>{busy ? t("common.loading") : t("common.save")}</Button>
-        {incomplete && <span className="text-sm text-amber-600">{t("llm.pickModel")}</span>}
-        {typeof message === "string" ? <span className="text-sm text-emerald-600">{message}</span> : <ErrorText error={message} />}
+        {incomplete && <span className="text-sm text-warning">{t("llm.pickModel")}</span>}
+        {typeof message === "string" ? <span className="text-sm text-success">{message}</span> : <ErrorText error={message} />}
       </div>
     </Section>
   );
@@ -227,13 +220,14 @@ function Intelligence() {
   };
 
   return (
-    <>
+    <div className="sections">
       <Section title={t("settings.providers")} hint={t("llm.note")}>
-        <ul className="divide-y divide-line text-sm ">
+        <ul className="space-y-2">
           {providers.data?.map((p) => (
-            <li key={p.id} className="flex items-center gap-3 py-2">
-              <span className="flex-1">{p.label} <span className="text-muted">{p.api_key}</span></span>
-              <button type="button" className="text-sm text-red-600 hover:underline"
+            <li key={p.id} className="flex items-center gap-3.5 rounded-[14px] border border-line bg-surface py-2 pr-2 pl-[18px]">
+              <span className="size-2 shrink-0 rounded-full bg-success" aria-hidden />
+              <span className="min-w-0 flex-1 text-[15px] font-medium">{p.label} <span className="font-mono text-xs break-all text-muted">{p.api_key}</span></span>
+              <button type="button" className="min-h-11 rounded-[10px] px-3.5 text-sm font-medium text-danger hover:underline"
                 onClick={() => void api(`/api/llm/providers/${p.id}`, { method: "DELETE" }).then(refresh, setError)}>{t("common.remove")}</button>
             </li>
           ))}
@@ -241,30 +235,37 @@ function Intelligence() {
         <ErrorText error={error} />
         {adding
           ? <ProviderForm presets={presets.data ?? []} loadModels={previewModels("/api/llm/models")} onSubmit={add} />
-          : <Button onClick={() => setAdding(true)}>+ {t("llm.addProvider")}</Button>}
+          : <Button variant="ghost" onClick={() => setAdding(true)}><Plus className="size-4" aria-hidden />{t("llm.addProvider")}</Button>}
       </Section>
-      <Section title={t("search.title")} hint={t("search.hint")}>
-        <Check label={t("search.enable")} checked={settings.data?.web_search ?? false}
+      <Section title={t("search.title")} hint={t("search.privacy")}>
+        <Switch label={t("search.enable")} checked={settings.data?.web_search ?? false}
           onChange={(web_search) => void api("/api/settings", { method: "PUT", body: { web_search } }).then(refresh, setError)} />
+        <dl className="text-sm leading-[21px]">
+          {(["any", "claude"] as const).map((k) => (
+            <div key={k} className="flex flex-wrap gap-x-4 border-t border-divider py-3">
+              <dt className="w-[140px] shrink-0 text-muted">{t(`search.${k}`)}</dt>
+              <dd className="min-w-0 flex-1 basis-48">{t(`search.${k}Text`)}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
       {routing.data && providers.data && <RoutingCard key={JSON.stringify(routing.data)} providers={providers.data} initial={routing.data} />}
-      <Card className="space-y-2 text-sm">
-        <h2 className="font-semibold">{t("settings.usage")}</h2>
+      <Section title={t("settings.usage")}>
         {usage.data?.map((u) => {
           const key = `${u.provider_id}:${u.model}`;
           return (
-            <div key={key} className="flex flex-wrap items-center gap-2">
-              <span className="flex-1">{u.provider} · {u.model}: {u.input_tokens}↑ {u.output_tokens}↓ {u.cost != null && `≈ US$ ${u.cost.toFixed(4)}`}</span>
+            <div key={key} className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="min-w-0 flex-1 break-words">{u.provider} · {u.model}: {u.input_tokens}↑ {u.output_tokens}↓ {u.cost != null && `≈ US$ ${u.cost.toFixed(4)}`}</span>
               <span className="text-xs text-muted">{t("settings.price")}</span>
               {([0, 1] as const).map((i) => (
-                <input key={i} type="number" min={0} step="0.01" aria-label={`${key} ${i}`} className="w-20 rounded-xl bg-soft px-2 py-1"
+                <input key={i} type="number" min={0} step="0.01" aria-label={`${key} ${i}`} className="h-11 w-20 rounded-xl border border-line-input bg-surface px-2 font-mono"
                   defaultValue={settings.data?.llm_prices[key]?.[i] ?? ""} onBlur={(e) => e.target.value && setPrice(key, i, Number(e.target.value))} />
               ))}
             </div>
           );
         })}
-      </Card>
-    </>
+      </Section>
+    </div>
   );
 }
 
@@ -299,7 +300,7 @@ function FactoryReset() {
   return (
     <Section title={t("reset.title")} hint={t("reset.hint")}>
       <Input type="password" autoComplete="current-password" label={t("reset.password")} value={password} onChange={(e) => setPassword(e.target.value)} />
-      <Button className="!bg-red-700" disabled={!password || busy} onClick={() => void reset()}>{busy ? t("restart.busy") : t("reset.button")}</Button>
+      <Button variant="danger" disabled={!password || busy} onClick={() => void reset()}>{busy ? t("restart.busy") : t("reset.button")}</Button>
       <ErrorText error={error} />
     </Section>
   );
@@ -345,9 +346,8 @@ function System() {
   const s = system.data;
   return (
     <>
-      <Card className="space-y-2"><h2 className="text-lg font-semibold">{t("home.log")}</h2><div className="max-h-72 overflow-y-auto"><ActionLog /></div></Card>
-      <Card className="space-y-2">
-        <h2 className="font-semibold">{t("settings.tokens")}</h2>
+      <Section title={t("home.log")}><div className="max-h-72 overflow-y-auto"><ActionLog /></div></Section>
+      <Section title={t("settings.tokens")}>
         {tokens.data?.map((token) => (
           <div key={token.id} className="flex items-center gap-2 text-sm">
             <span className="flex-1">{token.label}</span>
@@ -358,43 +358,42 @@ function System() {
           <Input value={label} onChange={(e) => setLabel(e.target.value)} aria-label={t("settings.newToken")} />
           <Button disabled={!label} onClick={() => void api<{ token: string }>("/api/tokens", { body: { label } }).then((r) => { setCreated(r.token); setLabel(""); void refresh(); })}>{t("settings.newToken")}</Button>
         </div>
-        {created && <p className="text-sm break-all">{t("settings.tokenOnce")} <code>{created}</code></p>}
-      </Card>
+        {created && <p className="text-sm break-all">{t("settings.tokenOnce")} <code className="font-mono">{created}</code></p>}
+      </Section>
       {s && (
-        <Card className="space-y-1 text-sm">
-          <h2 className="font-semibold">{t("settings.system")}</h2>
+        <Section title={t("settings.system")}>
+          <div className="space-y-1 text-sm">
           <p>v{s.version} · RAM {s.ram_used_mb}/{s.ram_total_mb} MB · CPU {s.cpu_percent}% · uptime {Math.floor(s.uptime_seconds / 3600)}h</p>
-          {s.update_available && <p className="text-brand">{t("settings.update", { v: s.update_available })} <code>{s.update_command}</code></p>}
-          <p className="break-all"><code>{s.profiles_command}</code></p>
-        </Card>
+          {s.update_available && <p className="font-medium">{t("settings.update", { v: s.update_available })} <code className="font-mono">{s.update_command}</code></p>}
+          <p className="break-all"><code className="font-mono">{s.profiles_command}</code></p>
+          </div>
+        </Section>
       )}
     </>
   );
 }
 
-export default function Settings({ onLogout }: { onLogout: () => void }) {
+export default function Settings({ initialTab, onLogout }: { initialTab?: string; onLogout: () => void }) {
   const settings = useQuery({ queryKey: ["settings"], queryFn: () => api<Values>("/api/settings") });
   const t = useT();
-  const [tab, setTab] = useState<Tab>("ai");
+  const [tab, setTab] = useState<Tab>(TABS.find((name) => name === initialTab) ?? "ai");
   const editable = tab !== "ai" && tab !== "system";
   return (
-    <div className="mx-auto max-w-3xl space-y-3 px-4 py-3">
-      <div role="tablist" className="scroll-x flex gap-2 py-1">
-        {TABS.map((name) => (
-          <Chip key={name} active={tab === name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>{t(`tab.${name}`)}</Chip>
-        ))}
-      </div>
+    <div className="space-y-2">
+      <Tabs label={t("nav.sections")} value={tab} onChange={setTab} tabs={TABS.map((name) => [name, t(`tab.${name}`)] as const)} />
       {tab === "ai" && <Intelligence />}
       {tab === "system" && (
-        <>
-          <Restart />
-          <System />
-          <FactoryReset />
-          <Button variant="ghost" className="w-full !bg-surface" onClick={() => void api("/api/auth/logout", { method: "POST" }).then(onLogout)}>{t("header.logout")}</Button>
-        </>
+        <div className="space-y-6">
+          <div className="sections">
+            <Restart />
+            <System />
+            <FactoryReset />
+          </div>
+          <Button variant="ghost" className="w-full" onClick={() => void api("/api/auth/logout", { method: "POST" }).then(onLogout)}>{t("header.logout")}</Button>
+        </div>
       )}
       {/* Fica montado ao trocar de aba para não perder o que ainda não foi salvo. */}
-      {settings.data ? <div className={editable ? "space-y-3" : "hidden"}><Preferences tab={tab} initial={settings.data} /></div> : editable && <p>{t("common.loading")}</p>}
+      {settings.data ? <div className={editable ? "space-y-4" : "hidden"}><Preferences tab={tab} initial={settings.data} /></div> : editable && <p>{t("common.loading")}</p>}
     </div>
   );
 }

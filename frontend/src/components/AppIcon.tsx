@@ -1,9 +1,9 @@
-export default function AppIcon({ className }: { className?: string }) {
+export default function AppIcon({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <circle cx="16" cy="16" r="16" fill="#e11145" />
-      <path d="M8 15.5 16 9l8 6.500V23H8z" fill="#fff" />
-      <circle cx="16" cy="17.5" r="2.8" fill="#e11145" />
-    </svg>
+    <span className={`grid size-10 place-items-center rounded-xl bg-brand text-white ${className}`}>
+      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 11l9-7 9 7" /><path d="M5 10v10h14V10" />
+      </svg>
+    </span>
   );
 }

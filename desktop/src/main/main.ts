@@ -3,6 +3,7 @@ import type { IpcMainInvokeEvent } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { evaluate, gather } from "./checklist";
 import { setHaPassword, setPassword } from "./docker";
 import { install, installState } from "./installer";
 import { isUiLang, STRINGS, translate, type UiLang } from "./strings";
@@ -13,6 +14,7 @@ const page = (name: string) => path.join(__dirname, "..", "pages", `${name}.html
 const OFFLINE = page("offline");
 const INSTALL = page("install");
 const PASSWORD = page("password");
+const CHECKLIST = page("checklist");
 const ROOT = path.join(__dirname, "..", "..", ".."); // pasta desktop/
 let win: BrowserWindow | null = null;
 let tray: Tray | null = null; // a referência impede o coletor de lixo de remover o ícone
@@ -58,6 +60,8 @@ function show() {
 const showPassword = () => (show(), void win?.loadFile(PASSWORD));
 
 const showInstall = () => (show(), void win?.loadFile(INSTALL));
+
+const showChecklist = () => (show(), void win?.loadFile(CHECKLIST));
 
 /** Os pedidos da ponte só valem vindos da tela local correspondente. */
 const fromPage = (event: IpcMainInvokeEvent, file: string) => event.senderFrame?.url.startsWith(pathToFileURL(file).href) === true;
@@ -114,6 +118,7 @@ function createTray() {
       { label: t("reload"), click: () => (show(), open()) },
       { label: t("setPassword"), click: showPassword },
       { label: t("installMenu"), click: showInstall },
+      { label: t("checkMenu"), click: showChecklist },
       { label: t("address"), click: () => (show(), showOffline()) },
       {
         label: t("atLogin"),
@@ -131,7 +136,7 @@ function createTray() {
 
 // Idioma: vale para as telas locais, os menus e o painel.
 const fromOurs = (event: IpcMainInvokeEvent) =>
-  [OFFLINE, INSTALL, PASSWORD].some((file) => fromPage(event, file)) ||
+  [OFFLINE, INSTALL, PASSWORD, CHECKLIST].some((file) => fromPage(event, file)) ||
   sameOrigin(event.senderFrame?.url ?? "", server);
 ipcMain.handle("get-ui", (event) => (fromOurs(event) ? { lang, strings: STRINGS[lang] } : null));
 ipcMain.handle("set-lang", (event, value: unknown) => {
@@ -200,12 +205,15 @@ ipcMain.handle("install", async (event, withHa: unknown, alexa: unknown, token: 
     installing = false;
   }
 });
-ipcMain.handle("open-panel", (event) => fromPage(event, INSTALL) && open());
-ipcMain.handle("show-install", (event) => fromPage(event, OFFLINE) && showInstall());
+ipcMain.handle("open-panel", (event) => (fromPage(event, INSTALL) || fromPage(event, CHECKLIST)) && open());
+ipcMain.handle("show-checklist", (event) => fromPage(event, INSTALL) && showChecklist());
+ipcMain.handle("checklist", async (event) => (fromPage(event, CHECKLIST) ? evaluate(await gather(serverDir())) : null));
+ipcMain.handle("show-install", (event) => (fromPage(event, OFFLINE) || fromPage(event, CHECKLIST)) && showInstall());
 
 function createMenu() {
   const items: Electron.MenuItemConstructorOptions[] = [
     { label: t("installMenu"), click: showInstall },
+    { label: t("checkMenu"), click: showChecklist },
     { label: t("setPassword"), click: showPassword },
     { label: t("backToPanel"), click: () => (show(), open()) },
   ];

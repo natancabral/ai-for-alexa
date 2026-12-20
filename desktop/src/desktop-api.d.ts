@@ -19,6 +19,8 @@ interface DesktopBridge {
   installState(): Promise<{ alexa: boolean } | null>;
   install(withHa: boolean, alexa: boolean, token: string): Promise<InstallResult>;
   openPanel(): Promise<unknown>;
+  showChecklist(): Promise<unknown>;
+  checklist(): Promise<{ id: string; status: "ok" | "fail" | "warn"; note: string; extra?: string }[] | null>;
   onInstall(step: (text: string) => void, log: (text: string) => void): void;
 }
 

@@ -3,8 +3,8 @@
 <p align="center"><em>Dale a tu Alexa un cerebro de IA de verdad.</em></p>
 <p align="center"><a href="README.md">🇬🇧 English</a> · <a href="README.pt-BR.md">🇧🇷 Português</a> · <b>🇪🇸 Español</b> · <a href="README.fr.md">🇫🇷 Français</a></p>
 
-[![CI](https://github.com/natancabraldev/ai-for-alexa/actions/workflows/ci.yml/badge.svg)](https://github.com/natancabraldev/ai-for-alexa/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/natancabraldev/ai-for-alexa)](https://github.com/natancabraldev/ai-for-alexa/releases)
+[![CI](https://github.com/natancabral/ai-for-alexa/actions/workflows/ci.yml/badge.svg)](https://github.com/natancabral/ai-for-alexa/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/natancabral/ai-for-alexa)](https://github.com/natancabral/ai-for-alexa/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Controla tu casa inteligente con Claude, ChatGPT, Gemini u OpenRouter a través de Home Assistant: con la voz en tu Echo, con un micrófono local, desde un panel web o una app de escritorio. Pregúntale también lo que quieras.
@@ -42,7 +42,7 @@ Controla tu casa inteligente con Claude, ChatGPT, Gemini u OpenRouter a través 
 ## Instalación
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/natancabraldev/ai-for-alexa/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/natancabral/ai-for-alexa/main/install.sh | bash
 ```
 
 Abre `http://<ip-del-servidor>:9979` **enseguida** y sigue el asistente: cuenta de administrador, token de Home Assistant, proveedor de IA, dispositivos expuestos, voz y Alexa. Sin editar archivos (el túnel opcional de Alexa necesita un token en `.env`).

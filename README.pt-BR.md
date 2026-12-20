@@ -3,8 +3,8 @@
 <p align="center"><em>Dê um cérebro de IA de verdade à sua Alexa.</em></p>
 <p align="center"><a href="README.md">🇬🇧 English</a> · <b>🇧🇷 Português</b> · <a href="README.es.md">🇪🇸 Español</a> · <a href="README.fr.md">🇫🇷 Français</a></p>
 
-[![CI](https://github.com/natancabraldev/ai-for-alexa/actions/workflows/ci.yml/badge.svg)](https://github.com/natancabraldev/ai-for-alexa/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/natancabraldev/ai-for-alexa)](https://github.com/natancabraldev/ai-for-alexa/releases)
+[![CI](https://github.com/natancabral/ai-for-alexa/actions/workflows/ci.yml/badge.svg)](https://github.com/natancabral/ai-for-alexa/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/natancabral/ai-for-alexa)](https://github.com/natancabral/ai-for-alexa/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Controle a casa inteligente com Claude, ChatGPT, Gemini ou OpenRouter através do Home Assistant: pelo Echo, pelo microfone do computador, pelo painel web ou pelo app de desktop. Pergunte também o que quiser.
@@ -42,22 +42,73 @@ Controle a casa inteligente com Claude, ChatGPT, Gemini ou OpenRouter através d
 ## Instalação
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/natancabraldev/ai-for-alexa/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/natancabral/ai-for-alexa/main/install.sh | bash
 ```
 
 Abra `http://<ip-do-servidor>:9979` **logo em seguida** e siga o assistente: conta de administrador, token do Home Assistant, provedor de IA, dispositivos expostos, voz e Alexa. Sem editar arquivos (o túnel opcional da Alexa precisa de um token no `.env`).
 
 Instalação manual e macOS/Windows: [docs/instalacao.md](docs/instalacao.md). Qualquer dispositivo aceito pelo Home Assistant funciona: veja [docs/home-assistant.md](docs/home-assistant.md).
 
-## App de desktop
+## App de desktop (macOS, Windows ou Linux)
 
-Um app Electron (TypeScript) instala o servidor com Docker, mostra o painel e redefine a senha. Precisa do Docker Desktop. Para rodar a partir do código:
+O app instala e liga o servidor com Docker, abre o painel, configura o acesso da Alexa e confere a instalação.
+
+### 1. Instale os programas
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (no Linux, o Docker Engine já ligado)
+- [Git](https://git-scm.com/downloads) e [Node.js 22](https://nodejs.org/)
+- [Ollama](https://ollama.com/download), só se quiser uma IA rodando no seu computador. Baixe um modelo, por exemplo `ollama pull gemma4`, e deixe o Ollama aberto.
+
+### 2. Baixe e inicie
 
 ```bash
-cd desktop && pnpm install && pnpm start
+git clone https://github.com/natancabral/ai-for-alexa.git
+cd ai-for-alexa/desktop
+corepack enable
+pnpm install
+pnpm start
 ```
 
-`pnpm dist` gera um instalador sem assinatura digital. Detalhes: [desktop/README.md](desktop/README.md).
+Nas próximas vezes, rode só `pnpm start`, sempre **dentro da pasta `desktop`**. Fechar a janela apenas a esconde; para encerrar, use **Sair** no ícone da barra de menus.
+
+### 3. Instale o servidor
+
+Na tela inicial, clique em **Instalar neste computador** (ou menu **Conta → Instalar ou ligar o servidor…**):
+
+- marque o Home Assistant, se você ainda não tiver um;
+- marque **Permitir o acesso da Alexa**, se for usar o Echo;
+- clique em **Instalar**. A primeira vez leva alguns minutos.
+
+Depois, siga o assistente do painel: senha de administrador, Home Assistant, provedor de IA, dispositivos e voz.
+
+### 4. Configure a Alexa
+
+Esta parte é feita na sua conta Amazon, no [Alexa Developer Console](https://developer.amazon.com/alexa/console/ask), a mesma conta do seu Echo.
+
+1. Crie uma skill **Custom** em **Português (BR)**.
+2. Em **JSON Editor**, cole o conteúdo de [`alexa/interaction-model.pt-BR.json`](alexa/interaction-model.pt-BR.json) e salve.
+3. Em **Endpoint → HTTPS → Default Region**, cole o endereço que o app mostrou (termina em `/alexa`), escolha a opção de certificado **wildcard** e clique em **Save Endpoints**.
+4. Clique em **Build skill**.
+5. Copie o **Skill ID**. No painel, em **Configurações → Alexa**, ative a skill, cole o ID e salve.
+6. Na aba **Test** do console, escolha **Development** e teste. Depois fale com o Echo.
+
+### 5. Confira
+
+Menu **Conta → Verificar instalação…** mostra o que está funcionando e o que falta, inclusive se algum pedido da Alexa já chegou.
+
+### Problemas comuns
+
+| Sintoma | O que fazer |
+|---|---|
+| `command not found: pnpm` | Rode `corepack enable` |
+| `Cannot find module ... pnpm.cjs` | Você está fora da pasta `desktop`. Entre nela e rode de novo |
+| "A skill não forneceu uma resposta válida" | Confira o endpoint no console e rode **Verificar instalação** |
+| A Alexa parou depois de reiniciar o computador | O endereço temporário mudou. Instale de novo pelo app e atualize o endpoint no console |
+| A IA local não responde | Abra o Ollama |
+
+Para um endereço fixo, você precisa de um domínio na Cloudflare: crie um túnel apontando para `http://alexa-proxy:8080` e cole o token na tela de instalação.
+
+Para gerar o instalador do app (sem assinatura digital), rode `pnpm dist` em `desktop`. Detalhes: [desktop/README.md](desktop/README.md).
 
 ## Idiomas
 
