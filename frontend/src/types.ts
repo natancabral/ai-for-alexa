@@ -62,6 +62,7 @@ export interface Health {
 }
 
 export interface SetupStatus {
+  alexa_public_url?: string;
   completed: boolean;
   authenticated: boolean;
   language: Lang;

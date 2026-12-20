@@ -2,29 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'" />
     <title>AI for Alexa</title>
-    <style>
-      :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-      body { display: grid; justify-content: center; margin: 0; padding: 24px 0; }
-      main { width: min(560px, 92vw); display: grid; gap: 12px; }
-      h1 { font-size: 18px; margin: 0; }
-      button, a.button { font: inherit; padding: 10px 12px; border-radius: 8px; border: 0; background: #7c3aed; color: white; cursor: pointer; text-align: center; text-decoration: none; }
-      ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-      li { border: 1px solid #8885; border-radius: 8px; padding: 10px 12px; }
-      li p { margin: 4px 0 0; font-size: 14px; opacity: 0.75; }
-      code { user-select: all; overflow-wrap: anywhere; font-size: 13px; }
-      #flags { display: flex; gap: 6px; justify-content: flex-end; }
-      .flag { padding: 2px; background: none; opacity: 0.5; line-height: 0; }
-      .flag[aria-pressed="true"] { opacity: 1; outline: 2px solid #7c3aed; }
-    </style>
+    <link rel="stylesheet" href="theme.css" />
   </head>
   <body>
     <main>
       <div id="flags" role="group"></div>
       <h1 data-t="checkTitle"></h1>
       <ul id="list" aria-live="polite"></ul>
-      <button type="button" id="again" data-t="checkAgain"></button>
+      <button type="button" id="again" class="primary" data-t="checkAgain"></button>
       <a class="button" href="https://developer.amazon.com/alexa/console/ask" target="_blank" data-t="openConsole"></a>
       <button type="button" id="install" data-t="installMenu"></button>
       <button type="button" id="open" data-t="backToPanel"></button>

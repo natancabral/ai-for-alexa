@@ -25,6 +25,8 @@ COPY --from=deps /app/.venv ./.venv
 COPY backend/app ./app
 COPY scripts/download_models.py ./scripts/download_models.py
 COPY --from=web /web/dist ./app/static
+# Para o botão "Ligar a Alexa" abrir o acesso sozinho.
+COPY --from=cloudflare/cloudflared:latest /usr/local/bin/cloudflared /usr/local/bin/cloudflared
 ENV DATA_DIR=/data AFA_PORT=9979 HOME=/tmp HF_HOME=/data/models/hf PATH=/app/.venv/bin:$PATH
 VOLUME /data
 EXPOSE 9979

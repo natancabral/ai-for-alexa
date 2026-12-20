@@ -123,3 +123,92 @@ def test_reset_needs_password_and_returns_to_setup(client, monkeypatch):
     assert client.post("/api/system/reset", json={"password": "senha-de-teste-1"}).status_code == 200
     status = client.get("/setup/status").json()
     assert status["completed"] is False and status["steps"]["admin"] is False
+
+
+def test_ha_connect_creates_account_once_and_keeps_it(client, monkeypatch):
+    from app.setup import routes
+
+    state = {"new": True}
+    used = []
+
+    async def resolve(url):
+        return url
+
+    async def needs(url):
+        return state["new"]
+
+    async def token(url, username, password, language):
+        used.append((username, password))
+        state["new"] = False
+        return "token-de-longa-duracao"
+
+    async def test(body, rt):
+        return {"ok": True, "entities": [], "areas": []}
+
+    monkeypatch.setattr(routes, "resolve_url", resolve)
+    monkeypatch.setattr(routes, "needs_account", needs)
+    monkeypatch.setattr(routes, "create_token", token)
+    monkeypatch.setattr(routes, "ha_test", test)
+    monkeypatch.setattr("app.api.routes_settings.os.kill", lambda *_: None)
+    make_admin(client)
+
+    first = client.post("/setup/ha/connect", json={"url": "http://ha:8123"}).json()
+    assert first["ok"] and first["username"] == "admin" and len(first["password"]) >= 12
+    again = client.post("/setup/ha/connect", json={"url": "http://ha:8123"}).json()
+    assert again["password"] == first["password"] and used[0] == used[1]
+
+    assert client.get("/api/ha/account").json()["password"] == first["password"]
+    assert "ha_password" not in client.get("/api/settings").json()
+    assert client.put("/api/settings", json={"ha_password": "x"}).status_code == 400
+
+    client.post("/api/system/reset", json={"password": "senha-forte-1"})
+    assert client.app.state.rt.settings.ha_password == first["password"]
+
+
+def test_ha_connect_asks_login_for_account_it_did_not_create(client, monkeypatch):
+    from app.setup import routes
+
+    async def resolve(url):
+        return url
+
+    async def needs(url):
+        return False
+
+    monkeypatch.setattr(routes, "resolve_url", resolve)
+    monkeypatch.setattr(routes, "needs_account", needs)
+    make_admin(client)
+    assert client.post("/setup/ha/connect", json={"url": "http://ha:8123"}).json()["login"] is True
+
+
+def test_change_password(client):
+    make_admin(client)
+    bad = {"current": "errada", "new": "outra-senha-1"}
+    assert client.post("/api/auth/password", json=bad).status_code == 403
+    ok = {"current": "senha-forte-1", "new": "outra-senha-1"}
+    assert client.post("/api/auth/password", json=ok).status_code == 200
+    assert client.get("/api/settings").status_code == 200
+    assert client.app.state.rt.auth.check_password("outra-senha-1")
+
+
+def test_checklist_requires_login(client):
+    assert client.get("/api/checklist").status_code == 401
+    make_admin(client)
+    items = {item["id"]: item for item in client.get("/api/checklist").json()}
+    assert items["ha"]["status"] == "fail" and items["alexa"]["status"] == "warn"
+
+
+def test_alexa_button_opens_tunnel_and_saves_address(client, monkeypatch):
+    from app.tunnel import Tunnel, parse_token
+
+    async def fake_open(self, token=""):
+        return "https://abc-def.trycloudflare.com"
+
+    monkeypatch.setattr(Tunnel, "open", fake_open)
+    assert client.post("/api/alexa/tunnel", json={}).status_code == 401
+    make_admin(client)
+    body = client.post("/api/alexa/tunnel", json={}).json()
+    assert body == {"ok": True, "url": "https://abc-def.trycloudflare.com"}
+    assert client.app.state.rt.settings.alexa_public_url == body["url"]
+    assert client.post("/api/alexa/tunnel", json={"token": "nada"}).json()["ok"] is False
+    token = "eyJ" + "a" * 30
+    assert parse_token(f"cloudflared service install {token}") == token

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import secrets
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -19,9 +20,11 @@ from ..runtime import Runtime
 from ..settings_store import DEFAULT_DOMAINS, Routing
 from ..voice.models import WAKEWORDS, download_all
 from .discovery import discover
-from .ha_account import create_token, needs_account
+from .ha_account import create_token, needs_account, resolve_url
 
 router = APIRouter(prefix="/setup")
+# Duas chamadas ao mesmo tempo tentariam criar a conta duas vezes.
+connecting = asyncio.Lock()
 
 
 def open_setup(rt: Runtime = Depends(runtime)) -> Runtime:
@@ -97,6 +100,7 @@ async def status(request: Request, rt: Runtime = Depends(runtime)) -> dict:
         "completed": rt.setup_completed,
         "authenticated": authenticated,
         "language": s.language,
+        "alexa_public_url": s.alexa_public_url if authenticated else "",
         "steps": {
             "admin": has_admin,
             "ha": bool(s.ha_token),
@@ -151,19 +155,46 @@ async def ha_test(body: HATestIn, rt: Runtime = Depends(admin)) -> dict:
 @router.post("/ha/account")
 async def ha_account(body: HAUrlIn, rt: Runtime = Depends(admin)) -> dict:
     try:
-        return {"new": await needs_account(body.url)}
+        return {"new": await needs_account(await resolve_url(body.url))}
     except HAError:
         return {"new": None}
+
+
+@router.post("/ha/connect")
+async def ha_connect(body: HAUrlIn, rt: Runtime = Depends(admin)) -> dict:
+    """Conecta sem perguntar nada: cria a conta do Home Assistant ou usa a que o app já criou."""
+    async with connecting:
+        port = rt.config.afa_ha_port
+        url = await resolve_url(body.url)
+        try:
+            new = await needs_account(url)
+        except HAError as exc:
+            return {"ok": False, "url": url, "ha_port": port, "message": str(exc)}
+        s = rt.settings
+        username, password = s.ha_username, s.ha_password
+        if new:
+            username, password = "admin", secrets.token_urlsafe(12)
+            # Grava antes de criar: se algo falhar no meio, a senha não se perde.
+            rt.store.update({"ha_username": username, "ha_password": password})
+        elif not (username and password):
+            return {"ok": False, "url": url, "ha_port": port, "login": True}
+        try:
+            token = await create_token(url, username, password, s.language)
+        except HAError as exc:
+            return {"ok": False, "url": url, "ha_port": port, "login": True, "message": str(exc)}
+        result = await ha_test(HATestIn(url=url, token=token), rt)
+        return {**result, "url": url, "ha_port": port, "username": username, "password": password}
 
 
 @router.post("/ha/login")
 async def ha_login(body: HALoginIn, rt: Runtime = Depends(admin)) -> dict:
     """Cria a conta (ou entra), gera o token e já testa a conexão."""
+    url = await resolve_url(body.url)
     try:
-        token = await create_token(body.url, body.username, body.password, rt.settings.language)
+        token = await create_token(url, body.username, body.password, rt.settings.language)
     except HAError as exc:
         return {"ok": False, "message": str(exc)}
-    return await ha_test(HATestIn(url=body.url, token=token), rt)
+    return {**await ha_test(HATestIn(url=url, token=token), rt), "url": url}
 
 
 @router.post("/llm/models")
@@ -277,7 +308,12 @@ async def complete(body: CompleteIn, rt: Runtime = Depends(admin)) -> dict:
     ):
         raise HTTPException(400, "provedor não cadastrado")
     try:
-        rt.store.update({**body.model_dump(mode="json"), "setup_completed": True})
+        changes = body.model_dump(mode="json")
+        # Campo vazio não apaga o que o app de desktop já gravou.
+        for key in ("alexa_public_url", "cloudflare_tunnel_token"):
+            if not changes[key]:
+                del changes[key]
+        rt.store.update({**changes, "setup_completed": True})
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     rt.router.reload()

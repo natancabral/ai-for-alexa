@@ -16,9 +16,11 @@ interface DesktopBridge {
   setPassword(password: string, haUser?: string): Promise<Result>;
   back(): Promise<unknown>;
   showInstall(): Promise<unknown>;
-  installState(): Promise<{ alexa: boolean } | null>;
+  installState(): Promise<{ installed: boolean; alexa: boolean } | null>;
   install(withHa: boolean, alexa: boolean, token: string): Promise<InstallResult>;
   openPanel(): Promise<unknown>;
+  canEnableAlexa(): Promise<boolean>;
+  enableAlexa(token: string): Promise<{ ok: true; url: string | null; tunnel: "quick" | "token" } | { ok: false; message: string }>;
   showChecklist(): Promise<unknown>;
   checklist(): Promise<{ id: string; status: "ok" | "fail" | "warn"; note: string; extra?: string }[] | null>;
   onInstall(step: (text: string) => void, log: (text: string) => void): void;

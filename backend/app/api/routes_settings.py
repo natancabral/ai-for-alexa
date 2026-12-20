@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from ..auth import COOKIE, SESSION_TTL, require_auth, require_session
 from ..runtime import Runtime
+from ..settings_store import HA_ACCOUNT_KEYS
 from ..version import VERSION
 from .deps import runtime
 
@@ -26,6 +27,11 @@ class LoginIn(BaseModel):
 
 class ResetIn(BaseModel):
     password: str = Field(max_length=200)
+
+
+class PasswordIn(BaseModel):
+    current: str = Field(max_length=200)
+    new: str = Field(min_length=8, max_length=200)
 
 
 class TokenIn(BaseModel):
@@ -72,7 +78,7 @@ async def get_settings(rt: Runtime = Depends(runtime)) -> dict:
 
 @router.put("/settings")
 async def put_settings(changes: dict[str, Any], rt: Runtime = Depends(runtime)) -> dict:
-    if {"setup_completed", "routing"} & set(changes):
+    if {"setup_completed", "routing", *HA_ACCOUNT_KEYS} & set(changes):
         raise HTTPException(400, "use as rotas próprias para estas configurações")
     old = rt.settings
     new_url = changes.get("ha_url")
@@ -112,9 +118,27 @@ async def reset(body: ResetIn, rt: Runtime = Depends(runtime)) -> dict:
     # 403 e não 401: senha errada aqui não deve parecer sessão expirada.
     if not rt.auth.check_password(body.password):
         raise HTTPException(403, "senha incorreta")
-    rt.db.wipe()
+    # A conta do Home Assistant continua lá: sem a senha, o assistente não conseguiria entrar.
+    rt.db.wipe(keep_settings=HA_ACCOUNT_KEYS)
     await restart()
     return {"ok": True}
+
+
+@router.post("/auth/password", dependencies=[Depends(require_session)])
+async def change_password(body: PasswordIn, response: Response, rt: Runtime = Depends(runtime)) -> dict:
+    if not rt.auth.check_password(body.current):
+        raise HTTPException(403, "senha atual incorreta")
+    rt.auth.set_password(body.new)  # encerra todas as sessões
+    set_session_cookie(response, rt.auth.issue(1, "session"))
+    return {"ok": True}
+
+
+@router.get("/ha/account", dependencies=[Depends(require_session)])
+async def ha_account(rt: Runtime = Depends(runtime)) -> dict:
+    """Conta que o app criou no Home Assistant (vazia se a pessoa criou a própria)."""
+    s = rt.settings
+    port = rt.config.afa_ha_port
+    return {"username": s.ha_username, "password": s.ha_password, "url": s.ha_url, "ha_port": port}
 
 
 @router.get("/system")

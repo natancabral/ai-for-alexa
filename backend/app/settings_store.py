@@ -12,7 +12,9 @@ from .crypto import Crypto, mask
 from .store.db import Database
 from .store.models import Setting, now
 
-SECRET_KEYS = {"ha_token", "cloudflare_tunnel_token"}
+SECRET_KEYS = {"ha_token", "ha_password", "cloudflare_tunnel_token"}
+# Conta do Home Assistant criada pelo app: fora das configurações gerais e preservada no reset.
+HA_ACCOUNT_KEYS = ("ha_username", "ha_password")
 DEFAULT_DOMAINS = [
     "light",
     "switch",
@@ -46,6 +48,8 @@ class UserSettings(BaseModel):
     language: Literal["pt-BR", "en"] = "pt-BR"
     ha_url: str = "http://localhost:8123"
     ha_token: str = ""
+    ha_username: str = ""
+    ha_password: str = ""
 
     routing: Routing = Field(default_factory=Routing)
     llm_prices: dict[str, tuple[float, float]] = Field(
@@ -71,6 +75,7 @@ class UserSettings(BaseModel):
     alexa_skill_id: str = ""
     alexa_public_url: str = ""
     cloudflare_tunnel_token: str = ""
+    alexa_tunnel: bool = False  # o servidor abre o acesso da Alexa sozinho
 
     @field_validator("exposed_domains", "confirm_domains")
     @classmethod
@@ -153,8 +158,8 @@ class SettingsStore:
         return self.load()
 
     def get_all(self, mask_secrets: bool = True) -> dict[str, Any]:
-        data = self.load().model_dump(mode="json")
+        data = self.load().model_dump(mode="json", exclude=set(HA_ACCOUNT_KEYS))
         if mask_secrets:
-            for key in SECRET_KEYS:
+            for key in SECRET_KEYS & data.keys():
                 data[key] = mask(data[key])
         return data

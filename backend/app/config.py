@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     afa_port: int = 9979
+    # Porta em que o navegador alcança o Home Assistant instalado junto.
+    afa_ha_port: int = 8123
     data_dir: Path = Path("./data")
     log_level: str = "info"
     tz: str = "America/Sao_Paulo"

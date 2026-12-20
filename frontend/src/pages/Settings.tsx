@@ -7,7 +7,9 @@ import ActionLog from "../components/ActionLog";
 import { ModelSelect, previewModels, ProviderForm, type ProviderDraft } from "../components/LlmConfig";
 import VoiceForm, { type Voice } from "../components/VoiceForm";
 import { Button, Check, ErrorText, Input, Section, Select, Switch, Tabs } from "../components/ui";
-import SkillIdHelp from "../components/SkillIdHelp";
+import AlexaSetup from "../components/AlexaSetup";
+import Account from "../components/Account";
+import Checklist from "../components/Checklist";
 import { useT } from "../i18n";
 import { useShallow } from "zustand/react/shallow";
 import { useStore } from "../store";
@@ -25,8 +27,8 @@ type Values = Exposure & Voice & {
   llm_prices: Record<string, [number, number]>;
 };
 
-type Tab = "general" | "ai" | "devices" | "voice" | "alexa" | "system";
-const TABS: Tab[] = ["general", "ai", "devices", "voice", "alexa", "system"];
+type Tab = "general" | "ai" | "devices" | "voice" | "alexa" | "check" | "account" | "system";
+const TABS: Tab[] = ["general", "ai", "devices", "voice", "alexa", "check", "account", "system"];
 
 /** Abas que editam configurações salvas; uma barra de salvar aparece quando há mudanças. */
 function Preferences({ tab, initial }: { tab: Tab; initial: Values }) {
@@ -87,10 +89,15 @@ function Preferences({ tab, initial }: { tab: Tab; initial: Values }) {
       {tab === "alexa" && (
         <Section title={t("alexa.title")}>
           <Check label={t("alexa.enable")} checked={values.alexa_enabled} onChange={(alexa_enabled) => set({ alexa_enabled })} />
-          <Input label={t("alexa.skillId")} value={values.alexa_skill_id} onChange={(e) => set({ alexa_skill_id: e.target.value })} />
-          {values.alexa_enabled && <SkillIdHelp value={values.alexa_skill_id} />}
-          <Input label={t("alexa.publicUrl")} value={values.alexa_public_url} onChange={(e) => set({ alexa_public_url: e.target.value })} />
-          <Input label={t("alexa.tunnel")} value={values.cloudflare_tunnel_token} onChange={(e) => set({ cloudflare_tunnel_token: e.target.value })} />
+          {values.alexa_enabled && (
+            <AlexaSetup publicUrl={values.alexa_public_url} skillId={values.alexa_skill_id}
+              onSkillId={(alexa_skill_id) => set({ alexa_skill_id })}
+              onPublicUrl={(alexa_public_url) => set({ alexa_public_url })}
+              onTunnel={(alexa_public_url) => {
+                set({ alexa_public_url });
+                setSaved((old) => ({ ...old, alexa_public_url }));
+              }} />
+          )}
         </Section>
       )}
       </div>
@@ -377,11 +384,13 @@ export default function Settings({ initialTab, onLogout }: { initialTab?: string
   const settings = useQuery({ queryKey: ["settings"], queryFn: () => api<Values>("/api/settings") });
   const t = useT();
   const [tab, setTab] = useState<Tab>(TABS.find((name) => name === initialTab) ?? "ai");
-  const editable = tab !== "ai" && tab !== "system";
+  const editable = !["ai", "check", "account", "system"].includes(tab);
   return (
     <div className="space-y-2">
       <Tabs label={t("nav.sections")} value={tab} onChange={setTab} tabs={TABS.map((name) => [name, t(`tab.${name}`)] as const)} />
       {tab === "ai" && <Intelligence />}
+      {tab === "check" && <div className="sections"><Checklist /></div>}
+      {tab === "account" && <Account />}
       {tab === "system" && (
         <div className="space-y-6">
           <div className="sections">

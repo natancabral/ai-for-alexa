@@ -59,6 +59,35 @@ cd desktop && pnpm install && pnpm start
 
 `pnpm dist` génère un installateur non signé. Détails : [desktop/README.md](desktop/README.md).
 
+### Générer les installateurs
+
+Depuis la racine du projet. Chaque commande installe les dépendances de l'application et place l'installateur dans `desktop/dist/`.
+
+```bash
+pnpm build:mac
+```
+
+```bash
+pnpm build:linux:debian
+```
+
+```bash
+pnpm build:linux:rpm
+```
+
+```bash
+pnpm build:win64
+```
+
+| | Résultat |
+|---|---|
+| `build:mac` | `.dmg` pour l'architecture de votre Mac (signé si un certificat est dans le trousseau) |
+| `build:linux:debian` | `.deb` x64 |
+| `build:linux:rpm` | `.rpm` x64 (sur macOS, d'abord : `brew install rpm`) |
+| `build:win64` | installateur `.exe` x64 |
+
+La première génération pour chaque système télécharge Electron et les outils d'empaquetage.
+
 ## Langues
 
 Le tableau de bord et l'application de bureau sont en anglais (par défaut), portugais, espagnol et français : cliquez sur un drapeau. La langue des réponses de l'IA et d'Alexa se règle à part, en portugais du Brésil ou en anglais. Le modèle d'interaction Alexa fourni est en portugais du Brésil.

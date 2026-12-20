@@ -2,6 +2,7 @@
 
 import json
 import time
+from urllib.parse import urlsplit
 
 import httpx
 from websockets.asyncio.client import connect
@@ -12,6 +13,27 @@ from ..ha.client import TIMEOUT, HAError, ws_url
 def _client(url: str) -> httpx.AsyncClient:
     ws_url(url)  # valida o esquema da URL
     return httpx.AsyncClient(base_url=url.rstrip("/"), timeout=TIMEOUT)
+
+
+# Na instalação pelo app, o Home Assistant é outro contêiner: "localhost" não chega nele.
+COMPOSE_URL = "http://homeassistant:8123"
+
+
+async def _answers(url: str) -> bool:
+    try:
+        async with httpx.AsyncClient(timeout=3) as http:
+            return (await http.get(f"{url}/api/onboarding")).status_code in (200, 401, 404)
+    except httpx.HTTPError:
+        return False
+
+
+async def resolve_url(url: str) -> str:
+    """Troca um "localhost" sem resposta pelo endereço do Home Assistant no Docker Compose."""
+    url = url.rstrip("/")
+    if urlsplit(url).hostname in ("localhost", "127.0.0.1") and not await _answers(url):
+        if await _answers(COMPOSE_URL):
+            return COMPOSE_URL
+    return url
 
 
 async def needs_account(url: str) -> bool:
@@ -70,7 +92,7 @@ async def _long_lived_token(url: str, access_token: str) -> str:
 
 
 async def create_token(url: str, username: str, password: str, language: str) -> str:
-    """Cria a primeira conta, se não houver, ou entra com a existente. A senha não é guardada."""
+    """Cria a primeira conta, se não houver, ou entra com a existente."""
     new = await needs_account(url)
     client_id = url.rstrip("/") + "/"
     try:

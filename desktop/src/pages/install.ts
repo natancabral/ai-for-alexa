@@ -6,7 +6,8 @@
   const toggle = () => (byId<HTMLElement>("tunnel").hidden = !box.checked);
   box.addEventListener("change", toggle);
   void window.desktop.installState().then((state) => {
-    box.checked = state?.alexa === true;
+    // Numa instalação nova o túnel já vem marcado: é o que a Alexa precisa.
+    box.checked = state?.installed ? state.alexa : true;
     toggle();
   });
   window.desktop.onInstall(say, (line) => (byId<HTMLElement>("log").textContent = line));

@@ -80,8 +80,8 @@ On the first screen click **Install on this computer** (or **Account → Install
 In the [Alexa Developer Console](https://developer.amazon.com/alexa/console/ask), with the same Amazon account as your Echo:
 
 1. Create a **Custom** skill in **Portuguese (BR)**.
-2. In **JSON Editor**, paste [`alexa/interaction-model.pt-BR.json`](alexa/interaction-model.pt-BR.json) and save.
-3. In **Endpoint → HTTPS → Default Region**, paste the address the app showed (ends in `/alexa`), choose the **wildcard** certificate option and click **Save Endpoints**.
+2. On the **Build** tab, in the left menu under **Interaction Model → JSON Editor**, paste [`alexa/interaction-model.pt-BR.json`](alexa/interaction-model.pt-BR.json) and save.
+3. In the same left menu click **Endpoint**; under **HTTPS → Default Region**, paste the address the app showed (ends in `/alexa`), choose the **wildcard** certificate option and click **Save Endpoints**.
 4. Click **Build skill**.
 5. Copy the **Skill ID**. In the dashboard, under **Settings → Alexa**, turn the skill on, paste the ID and save.
 6. Test in the **Test** tab, in **Development**.
@@ -93,6 +93,35 @@ In the [Alexa Developer Console](https://developer.amazon.com/alexa/console/ask)
 The temporary address changes when the tunnel restarts: install again from the app and update the endpoint. For a fixed address, create a Cloudflare tunnel on your own domain pointing to `http://alexa-proxy:8080` and paste its token in the install screen.
 
 `pnpm dist` builds an unsigned installer. Details: [desktop/README.md](desktop/README.md).
+
+### Build the installers
+
+From the project root. Each command installs the desktop dependencies and writes the installer to `desktop/dist/`.
+
+```bash
+pnpm build:mac
+```
+
+```bash
+pnpm build:linux:debian
+```
+
+```bash
+pnpm build:linux:rpm
+```
+
+```bash
+pnpm build:win64
+```
+
+| | Output |
+|---|---|
+| `build:mac` | `.dmg` for your Mac's architecture (signed if a signing certificate is in your keychain) |
+| `build:linux:debian` | x64 `.deb` |
+| `build:linux:rpm` | x64 `.rpm` (on macOS, first `brew install rpm`) |
+| `build:win64` | x64 `.exe` installer |
+
+The first build of each system downloads Electron and the packaging tools.
 
 ## Languages
 

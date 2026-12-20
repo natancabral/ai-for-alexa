@@ -49,5 +49,6 @@ async def _mdns(seconds: float = 3.0) -> list[str]:
 
 async def discover() -> list[str]:
     local = "http://localhost:8123"
-    found, mdns = await asyncio.gather(_probe(local), _mdns())
-    return list(dict.fromkeys([*([local] if found else []), *mdns]))
+    compose = "http://homeassistant:8123"
+    found, in_compose, mdns = await asyncio.gather(_probe(local), _probe(compose), _mdns())
+    return list(dict.fromkeys([*([local] if found else []), *([compose] if in_compose else []), *mdns]))

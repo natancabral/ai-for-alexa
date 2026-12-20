@@ -8,7 +8,16 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from .alexa import skill
-from .api import routes_chat, routes_house, routes_llm, routes_logs, routes_settings, ws
+from .api import (
+    routes_chat,
+    routes_checklist,
+    routes_house,
+    routes_llm,
+    routes_logs,
+    routes_settings,
+    routes_tunnel,
+    ws,
+)
 from .config import Settings, get_settings
 from .logs import setup_logging
 from .runtime import Runtime
@@ -56,6 +65,8 @@ def create_app(config: Settings | None = None, env: dict[str, str] | None = None
         routes_chat.router,
         routes_house.router,
         routes_logs.router,
+        routes_checklist.router,
+        routes_tunnel.router,
         routes_llm.router,
         setup_routes.router,
         skill.router,

@@ -15,6 +15,7 @@ from .events import EventBus
 from .ha.client import HAClient
 from .settings_store import SettingsStore, UserSettings
 from .store.db import Database
+from .tunnel import Tunnel, TunnelError
 from .update_check import check_update
 from .voice.models import downloaded
 from .voice.stt import SpeechToText
@@ -59,6 +60,7 @@ class Runtime:
         self._tts: TextToSpeech | None = None
         self._audio: dict[str, tuple[float, bytes]] = {}
         self._tasks: set[asyncio.Task] = set()
+        self.tunnel = Tunnel(config.afa_port)
 
     @property
     def settings(self) -> UserSettings:
@@ -78,7 +80,22 @@ class Runtime:
         task.add_done_callback(self._tasks.discard)
         return task
 
+    async def open_tunnel(self) -> str:
+        """Liga o acesso da Alexa e guarda o endereço. Vazio: domínio próprio, informado à parte."""
+        url = await self.tunnel.open(self.settings.cloudflare_tunnel_token)
+        self.store.update({"alexa_tunnel": True, **({"alexa_public_url": url} if url else {})})
+        return url
+
+    async def _resume_tunnel(self) -> None:
+        try:
+            await self.open_tunnel()
+        except TunnelError as exc:
+            log.warning("acesso da Alexa não abriu: %s", exc)
+
     async def start(self) -> None:
+        s = self.settings
+        if s.alexa_tunnel and (s.alexa_enabled or not s.setup_completed):
+            self.spawn(self._resume_tunnel())
         if not self.setup_completed:
             log.info("modo setup: abra o painel no navegador para configurar")
             return
@@ -98,6 +115,11 @@ class Runtime:
         """Recarrega só o componente afetado, sem reiniciar o container."""
         if "routing" in keys:
             self.router.reload()
+        if keys & {"alexa_enabled", "setup_completed"} and self.settings.alexa_tunnel:
+            if not self.settings.alexa_enabled:
+                await self.tunnel.close()
+            elif not self.tunnel.url:
+                self.spawn(self._resume_tunnel())
         if "setup_completed" in keys and self.ha is None:
             await self.start()
             return
@@ -184,6 +206,7 @@ class Runtime:
             await asyncio.sleep(86400)
 
     async def close(self) -> None:
+        await self.tunnel.close()
         if self.voice:
             await self.voice.stop()
         for task in list(self._tasks):

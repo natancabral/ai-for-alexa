@@ -10,7 +10,7 @@ pnpm install
 pnpm start
 ```
 
-Para gerar o instalador de um sistema específico (saída em `dist/`):
+Para gerar o instalador de um sistema específico (saída em `dist/`; os mesmos comandos funcionam na raiz do projeto):
 
 | Comando | Gera |
 |---|---|

@@ -1,0 +1,11 @@
+{
+  "name": "ai-for-alexa",
+  "private": true,
+  "packageManager": "pnpm@10.12.4",
+  "scripts": {
+    "build:mac": "pnpm -C desktop install && pnpm -C desktop build:mac",
+    "build:linux:debian": "pnpm -C desktop install && pnpm -C desktop build:linux:debian",
+    "build:linux:rpm": "pnpm -C desktop install && pnpm -C desktop build:linux:rpm",
+    "build:win64": "pnpm -C desktop install && pnpm -C desktop build:win64"
+  }
+}

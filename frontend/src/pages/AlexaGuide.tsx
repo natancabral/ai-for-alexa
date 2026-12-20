@@ -3,14 +3,14 @@ import { ArrowUpRight, Copy as CopyIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import model from "../../../alexa/interaction-model.pt-BR.json";
 import { api } from "../api/client";
+import { CONSOLE, Go, Screen } from "../components/Amazon";
 import { Button } from "../components/ui";
 import { useT } from "../i18n";
 
-const CONSOLE = "https://developer.amazon.com/alexa/console/ask";
 
 // Valores que a pessoa escolhe no console da Amazon (ficam em inglês, como lá).
 const SKILL = [
-  ["name", "Jarvis"], ["language", "Portuguese (BR)"], ["experience", "Other"],
+  ["name", "Jarvis Casa"], ["language", "Portuguese (BR)"], ["experience", "Other"],
   ["model", "Custom"], ["hosting", "Provision your own"], ["template", "Start from Scratch"],
 ] as const;
 
@@ -32,9 +32,6 @@ function Copy({ text, label }: { text: string; label?: string }) {
     </div>
   );
 }
-
-const Path = ({ children }: { children: string }) =>
-  <code className="inline-block rounded-lg bg-soft px-2.5 py-1 font-mono text-[13px] font-medium">{children}</code>;
 
 function Step({ n, children }: { n: number; children: ReactNode }) {
   const t = useT();
@@ -72,6 +69,7 @@ export default function AlexaGuide() {
 
       <ol>
         <Step n={1}>
+          <Go path={["Alexa Skills", "Create Skill"]} />
           {text(1)}
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-line bg-line sm:grid-cols-3">
             {SKILL.map(([key, value]) => (
@@ -81,14 +79,16 @@ export default function AlexaGuide() {
               </div>
             ))}
           </dl>
+          <Screen shot="create" />
         </Step>
         <Step n={2}>
-          <Path>Build / Interaction Model / JSON Editor</Path>
+          <Go path={["Jarvis Casa", "Build", "Interaction Model", "JSON Editor"]} />
           {text(2)}
           <Copy text={JSON.stringify(model, null, 2)} />
+          <Screen shot="json" />
         </Step>
         <Step n={3}>
-          <Path>Build / Endpoint / HTTPS</Path>
+          <Go path={["Jarvis Casa", "Build", "Endpoint"]} />
           {text(3)}
           {endpoint ? (
             <>
@@ -102,15 +102,22 @@ export default function AlexaGuide() {
               <a href="#settings/alexa" className="link flex min-h-11 items-center text-sm font-medium">{t("guide.fill")} →</a>
             </div>
           )}
+          <Screen shot="endpoint" address={endpoint || undefined} />
         </Step>
         <Step n={4}>
+          <Go path={["Alexa Skills", "Jarvis Casa", "Copy Skill ID"]} />
           {text(4)}
+          <Screen shot="skillId" />
           <a href="#settings/alexa"
             className="inline-flex h-11 items-center rounded-full border border-line-input bg-surface px-[18px] text-sm font-medium hover:border-ink">
             {t("guide.openSettings")}
           </a>
         </Step>
-        <Step n={5}>{text(5)}</Step>
+        <Step n={5}>
+          <Go path={["Jarvis Casa", "Test"]} />
+          {text(5)}
+          <Screen shot="test" />
+        </Step>
       </ol>
 
       <details>

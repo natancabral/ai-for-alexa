@@ -1,10 +1,10 @@
-import { app, BrowserWindow, Menu, Tray, ipcMain, nativeImage, session, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, Tray, ipcMain, nativeImage, session, shell } from "electron";
 import type { IpcMainInvokeEvent } from "electron";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { evaluate, gather } from "./checklist";
-import { setHaPassword, setPassword } from "./docker";
+import { isLocal, setHaPassword, setPassword } from "./docker";
 import { install, installState } from "./installer";
 import { isUiLang, STRINGS, translate, type UiLang } from "./strings";
 import { DEFAULT_URL, isOurServer, normalizeUrl, sameOrigin } from "./url";
@@ -68,7 +68,13 @@ const fromPage = (event: IpcMainInvokeEvent, file: string) => event.senderFrame?
 
 /** Links para fora abrem no navegador, nunca dentro do app. */
 function openOutside(url: string) {
-  if (/^https?:\/\//.test(url)) void shell.openExternal(url);
+  if (!/^https?:\/\//.test(url)) return;
+  // O registro no terminal mostra se o clique chegou aqui; a falha não pode ficar muda.
+  console.log("abrindo no navegador:", url);
+  shell.openExternal(url).catch((error) => {
+    console.error("não abriu:", messageOf(error));
+    dialog.showErrorBox("AI for Alexa", `${url}\n\n${messageOf(error)}`);
+  });
 }
 
 function createWindow() {
@@ -199,6 +205,40 @@ ipcMain.handle("install", async (event, withHa: unknown, alexa: unknown, token: 
     // Endereço que o assistente deve usar para o Home Assistant instalado junto.
     const ha = haPort && (process.platform === "linux" ? "http://localhost:8123" : "http://homeassistant:8123");
     return { ok: true, url, ha: ha || null, alexa: access };
+  } catch (error) {
+    return { ok: false, message: t(messageOf(error)) };
+  } finally {
+    installing = false;
+  }
+});
+// O painel pede o túnel; só vale para o servidor que este app instalou, e com um "sim" numa janela do sistema.
+const canEnableAlexa = (event: IpcMainInvokeEvent) =>
+  sameOrigin(event.senderFrame?.url ?? "", server) && isLocal(server) && installState(serverDir()).installed;
+ipcMain.handle("can-enable-alexa", canEnableAlexa);
+ipcMain.handle("enable-alexa", async (event, token: unknown) => {
+  if (!win || !canEnableAlexa(event)) return { ok: false, message: t("refused") };
+  if (installing) return { ok: false, message: t("busy") };
+  installing = true;
+  try {
+    const { response } = await dialog.showMessageBox(win, {
+      type: "question",
+      message: t("confirmTunnel"),
+      detail: t("alexaHint"),
+      buttons: [t("allow"), t("cancel")],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (response !== 0) return { ok: false, message: "" };
+    const { alexa } = await install({
+      dir: serverDir(),
+      source: sourceDir(),
+      withHa: installState(serverDir()).withHa,
+      alexa: true,
+      token: typeof token === "string" ? token : "",
+      say: () => undefined,
+      log: (line) => console.log(line),
+    });
+    return { ok: true, url: alexa?.url ?? null, tunnel: alexa?.tunnel ?? "quick" };
   } catch (error) {
     return { ok: false, message: t(messageOf(error)) };
   } finally {

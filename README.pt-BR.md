@@ -86,8 +86,8 @@ Depois, siga o assistente do painel: senha de administrador, Home Assistant, pro
 Esta parte é feita na sua conta Amazon, no [Alexa Developer Console](https://developer.amazon.com/alexa/console/ask), a mesma conta do seu Echo.
 
 1. Crie uma skill **Custom** em **Português (BR)**.
-2. Em **JSON Editor**, cole o conteúdo de [`alexa/interaction-model.pt-BR.json`](alexa/interaction-model.pt-BR.json) e salve.
-3. Em **Endpoint → HTTPS → Default Region**, cole o endereço que o app mostrou (termina em `/alexa`), escolha a opção de certificado **wildcard** e clique em **Save Endpoints**.
+2. Na aba **Build**, no menu da esquerda, em **Interaction Model → JSON Editor**, cole o conteúdo de [`alexa/interaction-model.pt-BR.json`](alexa/interaction-model.pt-BR.json) e salve.
+3. No mesmo menu da esquerda, clique em **Endpoint**; em **HTTPS → Default Region**, cole o endereço que o app mostrou (termina em `/alexa`), escolha a opção de certificado **wildcard** e clique em **Save Endpoints**.
 4. Clique em **Build skill**.
 5. Copie o **Skill ID**. No painel, em **Configurações → Alexa**, ative a skill, cole o ID e salve.
 6. Na aba **Test** do console, escolha **Development** e teste. Depois fale com o Echo.
@@ -108,7 +108,36 @@ Menu **Conta → Verificar instalação…** mostra o que está funcionando e o 
 
 Para um endereço fixo, você precisa de um domínio na Cloudflare: crie um túnel apontando para `http://alexa-proxy:8080` e cole o token na tela de instalação.
 
-Para gerar o instalador do app (sem assinatura digital), rode `pnpm dist` em `desktop`. Detalhes: [desktop/README.md](desktop/README.md).
+Para gerar o instalador do app, rode `pnpm dist` em `desktop`. Detalhes: [desktop/README.md](desktop/README.md).
+
+### Gerar os instaladores
+
+Na raiz do projeto. Cada comando instala as dependências do app e grava o instalador em `desktop/dist/`.
+
+```bash
+pnpm build:mac
+```
+
+```bash
+pnpm build:linux:debian
+```
+
+```bash
+pnpm build:linux:rpm
+```
+
+```bash
+pnpm build:win64
+```
+
+| | Gera |
+|---|---|
+| `build:mac` | `.dmg` para a arquitetura do seu Mac (assinado se houver certificado no chaveiro) |
+| `build:linux:debian` | `.deb` x64 |
+| `build:linux:rpm` | `.rpm` x64 (no macOS, antes: `brew install rpm`) |
+| `build:win64` | instalador `.exe` x64 |
+
+O primeiro build de cada sistema baixa o Electron e as ferramentas de empacotamento.
 
 ## Idiomas
 

@@ -1,5 +1,4 @@
-import { useState } from "react";
-import model from "../../../../alexa/interaction-model.pt-BR.json";
+import { useCallback, useState } from "react";
 import { api } from "../../api/client";
 import ExposureForm, { DOMAINS, type Exposure } from "../../components/ExposureForm";
 import { previewModels, ProviderForm, RoutingForm, type ProviderDraft } from "../../components/LlmConfig";
@@ -7,12 +6,11 @@ import VoiceForm, { type Device, type Voice } from "../../components/VoiceForm";
 import { Button, Card, Check, ErrorText, Input, Select } from "../../components/ui";
 import AppIcon from "../../components/AppIcon";
 import LangFlags from "../../components/LangFlags";
-import SkillIdHelp from "../../components/SkillIdHelp";
+import AlexaSetup from "../../components/AlexaSetup";
 import { useLang, useT } from "../../i18n";
-import HaStep from "./HaStep";
-import type { Entity, Lang, Preset, Provider, Routing, SetupStatus, Slot } from "../../types";
+import HaStep, { type HAResult } from "./HaStep";
+import type { Lang, Preset, Provider, Routing, SetupStatus, Slot } from "../../types";
 
-interface HAResult { ok: boolean; message?: string; entities: Entity[]; areas: string[] }
 interface Alexa {
   alexa_enabled: boolean;
   alexa_skill_id: string;
@@ -35,10 +33,7 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
   const [password2, setPassword2] = useState("");
 
   const [url, setUrl] = useState("http://localhost:8123");
-  const [token, setToken] = useState(status.steps.ha ? "••••" : "");
-  const [candidates, setCandidates] = useState<string[] | null>(null);
   const [ha, setHa] = useState<HAResult | null>(null);
-  const [haBusy, setHaBusy] = useState<"search" | "test" | null>(null);
 
   const [presets, setPresets] = useState<Preset[]>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
@@ -53,8 +48,7 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
   const [voice, setVoice] = useState<Voice>({ voice_enabled: false, wakeword_model: "hey_jarvis", audio_input_device: "", audio_output_device: "" });
   const [audio, setAudio] = useState<{ available: boolean; message: string; inputs: Device[]; outputs: Device[] } | null>(null);
   const [voiceMessage, setVoiceMessage] = useState("");
-  const [alexa, setAlexa] = useState<Alexa>({ alexa_enabled: false, alexa_skill_id: "", alexa_public_url: "", cloudflare_tunnel_token: "" });
-  const [copied, setCopied] = useState(false);
+  const [alexa, setAlexa] = useState<Alexa>({ alexa_enabled: false, alexa_skill_id: "", alexa_public_url: status.alexa_public_url ?? "", cloudflare_tunnel_token: "" });
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -81,28 +75,10 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
     setStep(2);
   });
 
-  const haAction = (kind: "search" | "test", action: () => Promise<void>) => {
-    setHaBusy(kind);
-    void run(action).finally(() => setHaBusy(null));
-  };
-
-  const searchHa = () => haAction("search", async () => setCandidates(await api<string[]>("/setup/ha/discover")));
-
-  const testHa = () => haAction("test", async () => {
-    setHa(null);
-    const result = await api<HAResult>("/setup/ha/test", { body: { url, token } });
-    if (!result.ok) throw new Error(result.message);
+  const connected = useCallback((address: string, result: HAResult | null) => {
+    setUrl(address);
     setHa(result);
-  });
-
-  const loginHa = (username: string, password: string) => haAction("test", async () => {
-    setHa(null);
-    const result = await api<HAResult>("/setup/ha/login", { body: { url, username, password } });
-    if (!result.ok) throw new Error(result.message);
-    // O token fica salvo no servidor e não volta para o navegador.
-    setToken("••••");
-    setHa(result);
-  });
+  }, []);
 
   async function addProvider(draft: ProviderDraft) {
     const result = await api<{ ok: boolean; message: string; provider: Provider }>("/setup/llm/test", { body: draft });
@@ -134,7 +110,7 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
 
   const complete = () => void run(async () => {
     await api("/setup/complete", {
-      body: { ha_url: url.replace(/\/$/, ""), ha_token: token, routing, ...exposure, ...voice, ...alexa },
+      body: { ha_url: url.replace(/\/$/, ""), ha_token: "••••", routing, ...exposure, ...voice, ...alexa },
     });
     setStep(7);
   });
@@ -146,7 +122,6 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
     </div>
   );
 
-  // O token salvo no servidor não volta para o navegador.
   const haReady = Boolean(ha);
 
   return (
@@ -179,10 +154,7 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
         </>)}
 
         {step === 2 && (<>
-          <HaStep url={url} token={token} candidates={candidates} result={ha} busy={haBusy}
-            onUrl={(v) => { setUrl(v); setHa(null); }} onToken={(v) => { setToken(v); setHa(null); }}
-            onSearch={searchHa} onTest={testHa} onLogin={loginHa} />
-          {!haReady && <p className="text-right text-sm text-muted">{t("ha.needTest")}</p>}
+          <HaStep result={ha} onConnected={connected} />
           {nav(() => go(3), !haReady)}
         </>)}
 
@@ -220,21 +192,14 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
         {step === 6 && (<>
           <h2 className="font-semibold">{t("alexa.title")}</h2>
           <Check label={t("alexa.enable")} checked={alexa.alexa_enabled} onChange={(alexa_enabled) => setAlexa({ ...alexa, alexa_enabled })} />
-          {alexa.alexa_enabled && (<>
-            <ol className="list-decimal space-y-1 pl-5 text-sm">
-              {[1, 2, 3, 4].map((i) => <li key={i}>{t(`alexa.step${i}`)}</li>)}
-            </ol>
-            <Button variant="ghost" onClick={() => void navigator.clipboard?.writeText(JSON.stringify(model, null, 2)).then(() => setCopied(true))}>
-              {t(copied ? "common.copied" : "alexa.model")}
-            </Button>
-            <pre className="max-h-40 overflow-auto rounded bg-soft p-3 text-xs ">{JSON.stringify(model, null, 2)}</pre>
-            <Input label={t("alexa.skillId")} value={alexa.alexa_skill_id} onChange={(e) => setAlexa({ ...alexa, alexa_skill_id: e.target.value })} />
-            <SkillIdHelp value={alexa.alexa_skill_id} />
-            <Input label={t("alexa.publicUrl")} value={alexa.alexa_public_url} onChange={(e) => setAlexa({ ...alexa, alexa_public_url: e.target.value })} />
-            <Input label={t("alexa.tunnel")} type="password" autoComplete="off" value={alexa.cloudflare_tunnel_token} onChange={(e) => setAlexa({ ...alexa, cloudflare_tunnel_token: e.target.value })} />
-            <p className="text-sm">{t("alexa.envNote")} {t("alexa.command")} <code>cd ~/ai-for-alexa && COMPOSE_PROFILES=ha,alexa docker compose up -d</code></p>
-          </>)}
-          {nav(complete)}
+          {alexa.alexa_enabled && (
+            <AlexaSetup publicUrl={alexa.alexa_public_url} skillId={alexa.alexa_skill_id}
+              onSkillId={(alexa_skill_id) => setAlexa((old) => ({ ...old, alexa_skill_id }))}
+              onPublicUrl={(alexa_public_url) => setAlexa((old) => ({ ...old, alexa_public_url }))}
+              onTunnel={(alexa_public_url) => setAlexa((old) => ({ ...old, alexa_public_url }))}
+              onBack={() => setStep(5)} onFinish={complete} finishing={busy} />
+          )}
+          {!alexa.alexa_enabled && nav(complete)}
         </>)}
 
         {step === 7 && (<>

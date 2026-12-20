@@ -41,11 +41,13 @@ class Database:
     def session(self) -> Session:
         return Session(self.engine, expire_on_commit=False)
 
-    def wipe(self) -> None:
+    def wipe(self, keep_settings: tuple[str, ...] = ()) -> None:
         """Apaga todos os dados (conta, configurações, chaves, histórico), mantendo o esquema."""
         with self.engine.begin() as conn:
             for table in reversed(SQLModel.metadata.sorted_tables):
-                if table.name != "schema_version":
+                if table.name == "setting":
+                    conn.execute(table.delete().where(table.c.key.not_in(keep_settings)))
+                elif table.name != "schema_version":
                     conn.execute(table.delete())
         # DELETE deixa as páginas no arquivo; VACUUM remove as chaves antigas do disco.
         with self.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:

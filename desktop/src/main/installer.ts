@@ -26,10 +26,10 @@ export function composeFile({ image, port, haPort, platform, tunnel = null }: Co
     `    image: ${image}`,
     "    restart: unless-stopped",
     ...(host
-      ? ["    network_mode: host", `    environment: ["AFA_PORT=${port}"]`]
+      ? ["    network_mode: host", `    environment: ["AFA_PORT=${port}"${haPort && haPort !== 8123 ? `, "AFA_HA_PORT=${haPort}"` : ""}]`]
       : [
           `    ports: ["127.0.0.1:${port}:9979"]`,
-          '    environment: ["AFA_PORT=9979"]',
+          `    environment: ["AFA_PORT=9979"${haPort && haPort !== 8123 ? `, "AFA_HA_PORT=${haPort}"` : ""}]`,
           '    extra_hosts: ["host.docker.internal:host-gateway"]',
         ]),
     '    volumes: ["app-data:/data"]',
@@ -73,9 +73,9 @@ export async function freePort(start: number): Promise<number> {
 /** Roda o docker mostrando a última linha de saída como progresso. */
 type Line = (text: string) => void;
 
-function run(args: string[], onLine: Line, onData?: Line): Promise<void> {
+function run(args: string[], onLine: Line, onData?: Line, env: NodeJS.ProcessEnv = {}): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(docker(), args, { stdio: ["ignore", "pipe", "pipe"], env: dockerEnv() });
+    const child = spawn(docker(), args, { stdio: ["ignore", "pipe", "pipe"], env: { ...dockerEnv(), ...env } });
     let last = "";
     const read = (chunk: Buffer) => {
       onData?.(String(chunk));
@@ -115,11 +115,12 @@ export interface InstallResult {
 }
 
 /** O que a instalação anterior escolheu, para a tela já vir marcada. */
-export function installState(dir: string): { alexa: boolean } {
+export function installState(dir: string): { installed: boolean; alexa: boolean; withHa: boolean } {
   try {
-    return { alexa: JSON.parse(fs.readFileSync(path.join(dir, "install.json"), "utf8")).alexa === true };
+    const state = JSON.parse(fs.readFileSync(path.join(dir, "install.json"), "utf8"));
+    return { installed: true, alexa: state.alexa === true, withHa: Boolean(state.haPort) };
   } catch {
-    return { alexa: false };
+    return { installed: false, alexa: false, withHa: false };
   }
 }
 
@@ -152,16 +153,23 @@ export async function output(args: string[]): Promise<string> {
   return text.trim();
 }
 
-/** Grava o endereço no painel, para o manual da Alexa mostrar o endpoint pronto. */
-const SAVE_URL = [
-  "import sys",
+/** Configurações ficam no SQLite do servidor; o valor vai pelo ambiente, fora dos argumentos. */
+const STORE = [
+  "import os, sys",
   "from app.config import get_settings",
   "from app.crypto import Crypto",
   "from app.settings_store import SettingsStore",
   "from app.store.db import Database",
   "c = get_settings()",
-  "SettingsStore(Database(c.data_dir), Crypto(c.data_dir, c.afa_secret_key)).set('alexa_public_url', sys.argv[1])",
+  "store = SettingsStore(Database(c.data_dir), Crypto(c.data_dir, c.afa_secret_key))",
+  "if len(sys.argv) > 1: store.set(sys.argv[1], os.environ['AFA_VALUE'])",
+  "else: print(store.load().cloudflare_tunnel_token)",
 ].join("\n");
+
+const save = (compose: string[], key: string, value: string) =>
+  run([...compose, "exec", "-T", "-e", "AFA_VALUE", "ai-for-alexa", "python", "-c", STORE, key], () => undefined, undefined, {
+    AFA_VALUE: value,
+  });
 
 async function findTunnelUrl(compose: string[]): Promise<string | null> {
   const id = await output([...compose, "ps", "-q", "cloudflared"]);
@@ -210,26 +218,35 @@ export async function install(options: InstallOptions): Promise<InstallResult> {
   const image = await ensureImage(source, say, log);
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "docker-compose.yml");
-  // O token é segredo: fica só no .env, legível apenas pelo dono.
-  const envFile = path.join(dir, ".env");
-  if (!alexa) fs.rmSync(envFile, { force: true });
-  else if (typed) fs.writeFileSync(envFile, `CLOUDFLARE_TUNNEL_TOKEN=${typed}\n`, { mode: 0o600 });
-  const tunnel: Tunnel | null = alexa ? (fs.existsSync(envFile) ? "token" : "quick") : null;
-  if (tunnel) fs.writeFileSync(path.join(dir, "alexa-proxy.py"), PROXY_SCRIPT, { mode: 0o644 });
-  fs.writeFileSync(file, composeFile({ image, port, haPort, platform: process.platform, tunnel }));
-  fs.writeFileSync(stateFile, JSON.stringify({ port, haPort, alexa }));
-  say("starting");
   const compose = ["compose", "-p", project, "-f", file];
-  // --remove-orphans derruba o túnel quando a opção da Alexa é desmarcada.
-  await run([...compose, "up", "-d", "--remove-orphans"], log);
   const url = `http://127.0.0.1:${port}`;
+  const write = (tunnel: Tunnel | null) =>
+    fs.writeFileSync(file, composeFile({ image, port, haPort, platform: process.platform, tunnel }));
+
+  // Primeiro o painel: é no banco dele que o token do túnel fica guardado.
+  say("starting");
+  write(null);
+  await run([...compose, "up", "-d", "ai-for-alexa"], log);
+  await waitHealthy(url);
+  // Instalações anteriores guardavam o token num .env: passa para o banco e apaga o arquivo.
+  const envFile = path.join(dir, ".env");
+  const old = fs.existsSync(envFile) ? parseToken(fs.readFileSync(envFile, "utf8").split("=").slice(1).join("=")) : null;
+  const fresh = alexa ? (typed ?? old) : "";
+  if (fresh !== null) await save(compose, "cloudflare_tunnel_token", fresh);
+  fs.rmSync(envFile, { force: true });
+  const secret = alexa ? await output([...compose, "exec", "-T", "ai-for-alexa", "python", "-c", STORE]) : "";
+
+  const tunnel: Tunnel | null = alexa ? (secret ? "token" : "quick") : null;
+  if (tunnel) fs.writeFileSync(path.join(dir, "alexa-proxy.py"), PROXY_SCRIPT, { mode: 0o644 });
+  write(tunnel);
+  fs.writeFileSync(stateFile, JSON.stringify({ port, haPort, alexa }));
+  // --remove-orphans derruba o túnel quando a opção da Alexa é desmarcada.
+  await run([...compose, "up", "-d", "--remove-orphans"], log, undefined, { CLOUDFLARE_TUNNEL_TOKEN: secret });
   await waitHealthy(url);
   if (!tunnel) return { url, haPort, alexa: null };
   say("openingTunnel");
   const address = tunnel === "quick" ? await findTunnelUrl(compose) : null;
-  if (address) {
-    // Se falhar, o endereço ainda aparece na tela de instalação.
-    await run([...compose, "exec", "-T", "ai-for-alexa", "python", "-c", SAVE_URL, address], log).catch(() => undefined);
-  }
+  // Se falhar, o endereço ainda aparece na tela de instalação.
+  if (address) await save(compose, "alexa_public_url", address).catch(() => undefined);
   return { url, haPort, alexa: { tunnel, url: address && `${address}/alexa` } };
 }
