@@ -20,7 +20,7 @@ function Part({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="space-y-2 border-t border-line pt-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <span aria-hidden className="grid size-6 place-items-center rounded-full bg-brand text-xs text-white">{n}</span>
+        <span aria-hidden className="grid size-6 place-items-center rounded-full bg-ink font-mono text-xs text-surface">{n}</span>
         {title}
       </h3>
       {children}
@@ -55,7 +55,7 @@ export default function HaStep({ url, token, candidates, result, busy, onUrl, on
   return (<>
     <h2 className="font-semibold">{t("ha.title")}</h2>
     <p className={hint}>{t("ha.what")}</p>
-    <p className="rounded-2xl bg-soft p-3 text-center text-sm ">{t("ha.flow")}</p>
+    <p className="rounded-[14px] bg-soft p-3 text-center text-sm ">{t("ha.flow")}</p>
     <p className={hint}>{t("ha.fresh")}</p>
 
     <Part n={1} title={t("ha.addressTitle")}>
@@ -66,13 +66,13 @@ export default function HaStep({ url, token, candidates, result, busy, onUrl, on
         </Button>
         <span className={hint}>{t("ha.searchHint")}</span>
       </div>
-      {candidates?.length === 0 && <p className="text-sm text-amber-600">{t("ha.none")}</p>}
+      {candidates?.length === 0 && <p className="text-sm text-warning">{t("ha.none")}</p>}
       {candidates?.map((c) => (
         <div key={c} className="flex flex-wrap items-center gap-2 text-sm">
           <span>{t("ha.found")}</span>
           <code>{c}</code>
           {c === url
-            ? <span className="text-emerald-600">✓ {t("ha.inUse")}</span>
+            ? <span className="text-success">✓ {t("ha.inUse")}</span>
             : <Button variant="ghost" onClick={() => onUrl(c)}>{t("ha.use")}</Button>}
         </div>
       ))}
@@ -92,7 +92,7 @@ export default function HaStep({ url, token, candidates, result, busy, onUrl, on
         </div>
       </form>
       {!isNew && <p className={hint}>{t("ha.forgot")}</p>}
-      {result && <p role="status" className="text-sm text-emerald-600">{t("ha.ok", { devices: result.entities.length, areas: result.areas.length })}</p>}
+      {result && <p role="status" className="text-sm text-success">{t("ha.ok", { devices: result.entities.length, areas: result.areas.length })}</p>}
       {!isNew && (
         <details className="space-y-2">
           <summary className="cursor-pointer text-sm font-medium">{t("ha.manual")}</summary>

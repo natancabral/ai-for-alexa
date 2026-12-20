@@ -58,8 +58,8 @@ export default function MicButton({ onError }: { onError: (e: unknown) => void }
   return (
     <button type="button" disabled={!supported} title={t(supported ? "mic.hold" : "mic.unsupported")}
       aria-label={t("mic.hold")} onPointerDown={() => void start()} onPointerUp={stop} onPointerLeave={stop}
-      className={`grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40 ${recording ? "animate-pulse bg-brand text-white" : "bg-soft"}`}>
-      <Mic className="size-5" />
+      className={`grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40 ${recording ? "animate-pulse bg-brand text-white" : "bg-soft text-ink"}`}>
+      <Mic className="size-[18px]" aria-hidden />
     </button>
   );
 }

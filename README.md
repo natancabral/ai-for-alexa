@@ -3,8 +3,8 @@
 <p align="center"><em>Give your Alexa a real AI brain.</em></p>
 <p align="center"><b>🇬🇧 English</b> · <a href="README.pt-BR.md">🇧🇷 Português</a> · <a href="README.es.md">🇪🇸 Español</a> · <a href="README.fr.md">🇫🇷 Français</a></p>
 
-[![CI](https://github.com/natancabraldev/ai-for-alexa/actions/workflows/ci.yml/badge.svg)](https://github.com/natancabraldev/ai-for-alexa/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/natancabraldev/ai-for-alexa)](https://github.com/natancabraldev/ai-for-alexa/releases)
+[![CI](https://github.com/natancabral/ai-for-alexa/actions/workflows/ci.yml/badge.svg)](https://github.com/natancabral/ai-for-alexa/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/natancabral/ai-for-alexa)](https://github.com/natancabral/ai-for-alexa/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Control your smart home with Claude, ChatGPT, Gemini or OpenRouter through Home Assistant: by voice on your Echo, a local microphone, a web dashboard or a desktop app. Ask it anything else too.
@@ -42,20 +42,55 @@ Control your smart home with Claude, ChatGPT, Gemini or OpenRouter through Home 
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/natancabraldev/ai-for-alexa/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/natancabral/ai-for-alexa/main/install.sh | bash
 ```
 
 Then open `http://<server-ip>:9979` **right away** and follow the wizard: admin account, Home Assistant token, AI provider, exposed devices, voice and Alexa. No files to edit (the optional Alexa tunnel needs one token in `.env`).
 
 Manual install and macOS/Windows: [docs/instalacao.md](docs/instalacao.md). Any device Home Assistant supports works: see [docs/home-assistant.md](docs/home-assistant.md).
 
-## Desktop app
+## Desktop app (macOS, Windows or Linux)
 
-An Electron app (TypeScript) can install the server with Docker, show the dashboard and reset the password. It needs Docker Desktop. To run it from source:
+The app installs and starts the server with Docker, opens the dashboard, sets up Alexa access and checks the installation.
+
+### 1. Install the tools
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Linux, a running Docker Engine)
+- [Git](https://git-scm.com/downloads) and [Node.js 22](https://nodejs.org/)
+- [Ollama](https://ollama.com/download), only for an AI running on your computer. Pull a model, e.g. `ollama pull gemma4`, and keep Ollama open.
+
+### 2. Download and start
 
 ```bash
-cd desktop && pnpm install && pnpm start
+git clone https://github.com/natancabral/ai-for-alexa.git
+cd ai-for-alexa/desktop
+corepack enable
+pnpm install
+pnpm start
 ```
+
+Next time just run `pnpm start`, always **inside the `desktop` folder**. Closing the window only hides it; use **Quit** in the tray icon.
+
+### 3. Install the server
+
+On the first screen click **Install on this computer** (or **Account → Install or start the server…**). Tick Home Assistant if you don't have one, tick **Allow access from Alexa** if you use an Echo, and click **Install**. Then follow the dashboard wizard.
+
+### 4. Set up Alexa
+
+In the [Alexa Developer Console](https://developer.amazon.com/alexa/console/ask), with the same Amazon account as your Echo:
+
+1. Create a **Custom** skill in **Portuguese (BR)**.
+2. In **JSON Editor**, paste [`alexa/interaction-model.pt-BR.json`](alexa/interaction-model.pt-BR.json) and save.
+3. In **Endpoint → HTTPS → Default Region**, paste the address the app showed (ends in `/alexa`), choose the **wildcard** certificate option and click **Save Endpoints**.
+4. Click **Build skill**.
+5. Copy the **Skill ID**. In the dashboard, under **Settings → Alexa**, turn the skill on, paste the ID and save.
+6. Test in the **Test** tab, in **Development**.
+
+### 5. Check
+
+**Account → Check installation…** shows what works and what is missing.
+
+The temporary address changes when the tunnel restarts: install again from the app and update the endpoint. For a fixed address, create a Cloudflare tunnel on your own domain pointing to `http://alexa-proxy:8080` and paste its token in the install screen.
 
 `pnpm dist` builds an unsigned installer. Details: [desktop/README.md](desktop/README.md).
 

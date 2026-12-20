@@ -2,7 +2,7 @@
 # Instalador do AI for Alexa. Rodar de novo atualiza sem perder dados.
 set -euo pipefail
 
-REPO="natancabraldev/ai-for-alexa"
+REPO="natancabral/ai-for-alexa"
 DIR="${HOME}/ai-for-alexa"
 VERSION="latest"
 YES=0

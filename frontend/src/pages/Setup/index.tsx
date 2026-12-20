@@ -153,11 +153,11 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
     <main className="mx-auto max-w-2xl space-y-4 p-4">
       <header>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="flex items-center gap-3 text-xl font-semibold"><AppIcon className="size-10 shrink-0" />AI for Alexa — {t("setup.title")}</h1>
+          <h1 className="flex items-center gap-3 text-xl font-semibold"><AppIcon className="shrink-0" />AI for Alexa — {t("setup.title")}</h1>
           <LangFlags />
         </div>
         <div role="progressbar" aria-valuenow={step + 1} aria-valuemin={0} aria-valuemax={8} className="mt-3 flex gap-1.5">
-          {Array.from({ length: 8 }, (_, i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-brand" : "bg-line"}`} />)}
+          {Array.from({ length: 8 }, (_, i) => <span key={i} className={`h-1 flex-1 rounded-full ${i <= step ? "bg-ink" : "bg-line"}`} />)}
         </div>
       </header>
       <Card className="space-y-4">
@@ -191,7 +191,7 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
           <p className="text-sm text-muted">{t("llm.note")}</p>
           <ProviderForm presets={presets} loadModels={previewModels("/setup/llm/models")} onSubmit={addProvider} />
           {models.length > 0 && (<>
-            <p className="text-sm text-emerald-600">{t("llm.added")}: {models.map((m) => m.model).join(", ")} ✓</p>
+            <p className="text-sm text-success">{t("llm.added")}: {models.map((m) => m.model).join(", ")} ✓</p>
             <RoutingForm providers={providers} models={models} value={routing} onChange={setRouting} />
           </>)}
           {nav(() => go(4), !routing.main)}
@@ -205,7 +205,7 @@ export default function Setup({ status, onDone }: { status: SetupStatus; onDone:
 
         {step === 5 && (<>
           <h2 className="font-semibold">{t("voice.title")}</h2>
-          {audio && !audio.available ? <p className="text-sm text-amber-600">{audio.message}</p> : (<>
+          {audio && !audio.available ? <p className="text-sm text-warning">{audio.message}</p> : (<>
             <VoiceForm value={voice} onChange={(v) => setVoice((old) => ({ ...old, ...v }))} inputs={audio?.inputs} outputs={audio?.outputs} />
             <div className="flex flex-wrap gap-2">
               <Button variant="ghost" onClick={download}>{t("voice.download")}</Button>

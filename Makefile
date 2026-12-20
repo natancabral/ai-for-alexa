@@ -16,7 +16,7 @@ lint:
 	cd frontend && $(PNPM) lint && $(PNPM) typecheck
 
 build:
-	docker build -t ghcr.io/natancabraldev/ai-for-alexa:dev .
+	docker build -t ghcr.io/natancabral/ai-for-alexa:dev .
 
 release:
 	@test -n "$(V)" || (echo "use: make release V=0.1.0" && exit 1)

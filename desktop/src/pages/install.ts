@@ -22,11 +22,13 @@
     }
     byId("start").hidden = true;
     byId("open").hidden = false;
+    byId("check").hidden = false;
     say(result.ha ? `${t("doneHa")} ${result.ha}` : t("done"));
     if (!result.alexa) return;
     const { tunnel, url } = result.alexa;
     const note = tunnel === "token" ? t("alexaDomain") : url ? `${t("alexaEndpoint")} ${url}` : t("alexaNoUrl");
     byId<HTMLElement>("endpoint").textContent = `${note} ${t("alexaNext")}`;
   });
+  byId("check").addEventListener("click", () => window.desktop.showChecklist());
   byId("open").addEventListener("click", () => window.desktop.openPanel());
 }

@@ -10,6 +10,15 @@ pnpm install
 pnpm start
 ```
 
+Para gerar o instalador de um sistema específico (saída em `dist/`):
+
+| Comando | Gera |
+|---|---|
+| `pnpm build:mac` | `.dmg` para a arquitetura do Mac em uso |
+| `pnpm build:linux:debian` | `.deb` x64 |
+| `pnpm build:linux:rpm` | `.rpm` x64 (no macOS precisa do `rpmbuild`: `brew install rpm`) |
+| `pnpm build:win64` | instalador `.exe` x64 |
+
 `pnpm typecheck` e `pnpm test` verificam o código, todo em TypeScript. `pnpm dist` gera o instalador do sistema em que rodar (sem assinatura digital).
 
 O endereço padrão é `http://127.0.0.1:9979`. Para mudar, use a bandeja em "Endereço do servidor…"
@@ -31,3 +40,10 @@ Marque **Permitir o acesso da Alexa** na tela de instalação. O app sobe um pro
 `/alexa` e o túnel da Cloudflare na frente dele. Sem token, o endereço é temporário e muda quando o
 túnel reinicia; com o token de um túnel próprio (serviço `http://alexa-proxy:8080`), ele é fixo.
 Para desligar, desmarque a opção e instale de novo.
+Se o Docker Desktop estiver fechado, o app o abre (macOS e Windows). O endereço temporário é gravado
+em **URL pública** no painel; depois de um reinício, instale de novo para atualizá-lo.
+
+## Checklist
+
+**Conta → Verificar instalação…** confere Docker, painel, Home Assistant, IA, túnel, endereço público,
+skill e se algum pedido da Alexa já chegou, com a orientação para o que faltar.

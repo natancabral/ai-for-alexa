@@ -13,7 +13,11 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.pages.json --noEmit",
     "start": "pnpm build && electron .",
     "test": "pnpm build && node --test out/test/*.test.js",
-    "dist": "pnpm build && electron-builder"
+    "dist": "pnpm build && electron-builder",
+    "build:mac": "pnpm build && electron-builder --mac",
+    "build:linux:debian": "pnpm build && electron-builder --linux deb --x64",
+    "build:linux:rpm": "pnpm build && electron-builder --linux rpm --x64",
+    "build:win64": "pnpm build && electron-builder --win --x64"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -21,7 +25,7 @@
     ]
   },
   "build": {
-    "appId": "io.github.natancabraldev.aiforalexa",
+    "appId": "io.github.natancabral.aiforalexa",
     "files": [
       "out/src/**",
       "build/*.png"
@@ -43,7 +47,8 @@
     "linux": {
       "target": "AppImage",
       "icon": "build/icon.png",
-      "category": "Utility"
+      "category": "Utility",
+      "maintainer": "AI for Alexa contributors <noreply@users.noreply.github.com>"
     },
     "extraResources": [
       {
@@ -71,5 +76,6 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "typescript": "^7.1.2"
-  }
+  },
+  "homepage": "https://github.com/natancabral/ai-for-alexa"
 }

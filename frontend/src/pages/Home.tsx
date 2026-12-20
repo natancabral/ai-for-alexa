@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, History as Clock, MessageSquare, Settings as Gear } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import { connectEvents } from "../api/ws";
@@ -23,7 +22,15 @@ function resync() {
 
 export default function Home({ onLogout }: { onLogout: () => void }) {
   const t = useT();
-  const [page, setPage] = useState<Page>("chat");
+  // A página fica no endereço (#guide, #settings/alexa): os links e o "voltar" do navegador funcionam.
+  const [hash, setHash] = useState(() => window.location.hash.slice(1));
+  useEffect(() => {
+    const onHash = () => setHash(window.location.hash.slice(1));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const [name, tab] = hash.split("/");
+  const page: Page = name === "history" || name === "guide" || name === "settings" ? name : "chat";
   const health = useQuery({ queryKey: ["health"], queryFn: () => api<Health>("/api/health"), refetchInterval: 10000 });
   const status = useQuery({
     queryKey: ["status"], refetchInterval: 10000,
@@ -45,47 +52,40 @@ export default function Home({ onLogout }: { onLogout: () => void }) {
     status.data?.voice_error && `${t("header.voice")}: ${status.data.voice_error}`,
   ].filter(Boolean);
 
-  const nav = (name: Page, label: string, Icon: typeof Gear) => (
-    <button type="button" onClick={() => setPage(name)} aria-current={page === name ? "page" : undefined} aria-label={label}
-      className={`flex flex-1 flex-col items-center gap-1 rounded-full px-2 py-2 text-[11px] sm:px-4 font-medium whitespace-nowrap transition-colors sm:flex-none sm:flex-row sm:gap-2 sm:text-sm ${page === name ? "text-brand sm:bg-brand sm:text-white" : "text-muted hover:text-ink"}`}>
-      <Icon className="size-5 sm:size-4" aria-hidden /><span>{label}</span>
-    </button>
-  );
-  const title = { chat: t("home.chat"), history: t("history.nav"), guide: t("guide.nav"), settings: t("header.settings") }[page];
+  const title = { chat: t("home.chat"), history: t("history.nav"), guide: t("guide.nav"), settings: t("header.settings") };
   const status_ = `AI for Alexa · ${h?.llm ?? "…"} · Home Assistant: ${h?.ha ?? "…"}`;
 
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="mx-auto w-full max-w-3xl px-4 pt-4 pb-3">
-        <div className="flex items-center gap-3">
+    <div className="mx-auto flex min-h-dvh max-w-[880px] flex-col gap-8 px-4 pt-8 pb-6 sm:px-6">
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3.5">
           <span role="img" aria-label={status_} title={status_} className="relative shrink-0">
-            <AppIcon className="size-11" />
-            <span className={`absolute right-0 bottom-0 size-3 rounded-full ring-2 ring-canvas ${h?.ha === "connected" ? "bg-emerald-500" : "bg-amber-400"}`} />
+            <AppIcon />
+            <span className={`absolute -right-[3px] -bottom-[3px] size-3 rounded-full border-2 border-canvas ${h?.ha === "connected" ? "bg-success" : "bg-warning"}`} />
           </span>
-          <h1 className="min-w-0 flex-1 truncate text-2xl font-semibold tracking-tight">{title}</h1>
-          <div className="rounded-full bg-surface p-0.5"><LangFlags compact /></div>
+          <h1 className="truncate text-[22px] leading-8 sm:text-[26px] font-semibold tracking-[-0.025em]">{title[page]}</h1>
         </div>
+        <LangFlags />
       </header>
-      <nav className="order-last border-t border-line bg-surface px-2 pt-1 sm:order-none sm:mx-auto sm:mb-1 sm:border-0 sm:bg-transparent sm:px-4">
-        <div className="flex justify-around gap-1 sm:rounded-full sm:bg-surface sm:p-1.5">
-          {nav("chat", t("home.chat"), MessageSquare)}
-          {nav("history", t("history.nav"), Clock)}
-          {nav("guide", t("guide.nav"), BookOpen)}
-          {nav("settings", t("header.settings"), Gear)}
+      <nav aria-label={t("nav.main")} className="flex justify-center">
+        <div className="inline-flex flex-wrap justify-center gap-0.5 rounded-[26px] border border-line bg-surface p-1">
+          {(Object.keys(title) as Page[]).map((p) => (
+            <a key={p} href={`#${p}`} aria-current={page === p ? "page" : undefined}
+              className={`inline-flex h-11 items-center rounded-full px-2.5 text-[13px] font-medium sm:px-[18px] sm:text-sm ${page === p ? "bg-ink text-surface" : "text-muted-2 hover:text-ink"}`}>
+              {title[p]}
+            </a>
+          ))}
         </div>
       </nav>
-      {errors.map((e) => <p key={String(e)} role="alert" className="mx-auto mt-1 w-[calc(100%-2rem)] max-w-[46rem] rounded-2xl bg-brand-soft px-4 py-2 text-center text-sm text-brand-strong">{e}</p>)}
+      {errors.map((e) => <p key={String(e)} role="alert" className="rounded-[14px] border border-danger px-4 py-3 text-center text-sm text-danger">{e}</p>)}
 
-      {page === "history" ? (
-        <main className="min-h-0 flex-1 overflow-y-auto"><History /></main>
-      ) : page === "guide" ? (
-        <main className="min-h-0 flex-1 overflow-y-auto"><AlexaGuide onSettings={() => setPage("settings")} /></main>
-      ) : page === "settings" ? (
-        <main className="min-h-0 flex-1 overflow-y-auto"><Settings onLogout={onLogout} /></main>
-      ) : (
-        <main className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4 py-3"><Chat /></main>
-      )}
-      <footer className="bg-surface px-4 py-1 text-center text-[10px] text-muted sm:bg-transparent order-last">{t("footer.disclaimer")}</footer>
+      <main className="flex min-w-0 flex-1 flex-col">
+        {page === "history" ? <History />
+          : page === "guide" ? <AlexaGuide />
+          : page === "settings" ? <Settings initialTab={tab} onLogout={onLogout} />
+          : <Chat />}
+      </main>
+      <footer className="pt-2 text-center text-[11px] leading-4 text-muted">{t("footer.disclaimer")}</footer>
       <ConfirmDialog />
     </div>
   );

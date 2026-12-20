@@ -1,3 +1,4 @@
+import { Globe } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { UI_LANGS, useLang, useT, type UiLang } from "../i18n";
 
@@ -48,46 +49,33 @@ const FLAGS: Record<UiLang, { name: string; art: ReactNode }> = {
 
 const flag = (code: UiLang) => <svg viewBox="0 0 24 16" className="h-3.5 w-5 rounded-sm" aria-hidden>{FLAGS[code].art}</svg>;
 
-/** `compact`: só a bandeira atual; as demais abrem num menu. */
-export default function LangFlags({ compact = false }: { compact?: boolean }) {
+/** Botão com o idioma atual; os demais abrem num menu. */
+export default function LangFlags() {
   const t = useT();
   const { lang, setLang } = useLang();
   const [open, setOpen] = useState(false);
 
-  if (compact) {
-    return (
-      <div className="relative shrink-0"
-        onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
-        onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
-        {/* preventDefault no mouseDown: o Safari não foca botões no clique, e o onBlur fecharia o menu. */}
-        <button type="button" title={t("lang.label")} aria-label={`${t("lang.label")}: ${FLAGS[lang].name}`} aria-expanded={open}
-          onMouseDown={(e) => { e.preventDefault(); e.currentTarget.focus(); }} onClick={() => setOpen(!open)}
-          className="rounded-2xl px-2 py-2 hover:bg-soft">
-          {flag(lang)}
-        </button>
-        {open && (
-          <div className="absolute right-0 z-10 mt-1 rounded-2xl border border-line bg-surface p-1 shadow-lg ">
-            {UI_LANGS.map((code) => (
-              <button key={code} type="button" aria-pressed={lang === code} onMouseDown={(e) => e.preventDefault()}
-                onClick={() => { setLang(code); setOpen(false); }}
-                className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm whitespace-nowrap ${lang === code ? "bg-soft" : "hover:bg-soft"}`}>
-                {flag(code)}{FLAGS[code].name}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
   return (
-    <div role="group" aria-label={t("lang.label")} className="flex shrink-0 gap-1">
-      {UI_LANGS.map((code) => (
-        <button key={code} type="button" title={FLAGS[code].name} aria-label={FLAGS[code].name} aria-pressed={lang === code}
-          onClick={() => setLang(code)} className={`rounded p-0.5 ${lang === code ? "ring-2 ring-brand" : "opacity-50 hover:opacity-100"}`}>
-          {flag(code)}
-        </button>
-      ))}
+    <div className="relative shrink-0"
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+      {/* preventDefault no mouseDown: o Safari não foca botões no clique, e o onBlur fecharia o menu. */}
+      <button type="button" title={t("lang.label")} aria-label={`${t("lang.label")}: ${FLAGS[lang].name}`} aria-expanded={open}
+        onMouseDown={(e) => { e.preventDefault(); e.currentTarget.focus(); }} onClick={() => setOpen(!open)}
+        className="flex h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-[13px] font-medium">
+        <Globe className="size-4" strokeWidth={1.8} aria-hidden />{lang.toUpperCase()}
+      </button>
+      {open && (
+        <div className="absolute right-0 z-10 mt-1 rounded-[14px] border border-line bg-surface p-1 shadow-lg">
+          {UI_LANGS.map((code) => (
+            <button key={code} type="button" aria-pressed={lang === code} onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { setLang(code); setOpen(false); }}
+              className={`flex min-h-11 w-full items-center gap-2 rounded-[10px] px-3 text-sm whitespace-nowrap ${lang === code ? "bg-soft" : "hover:bg-soft"}`}>
+              {flag(code)}{FLAGS[code].name}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

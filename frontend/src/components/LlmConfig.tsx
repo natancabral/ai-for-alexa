@@ -91,17 +91,17 @@ export function ProviderForm({ presets, loadModels, onSubmit }: {
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {presets.map((p) => (
           <button key={p.id} type="button" onClick={() => choose(p)}
-            className={`rounded-2xl border-2 bg-soft p-3 text-left text-sm ${preset?.id === p.id ? "border-brand" : "border-transparent hover:border-line"}`}>
+            className={`rounded-[14px] border bg-surface p-3 text-left text-sm ${preset?.id === p.id ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink"}`}>
             <span className="block font-medium">{p.label}</span>
             <span className="text-xs text-muted">{t(p.local ? "llm.local" : "llm.cloud")}</span>
-            {p.id === "anthropic" && <span className="ml-1 text-xs text-brand">★ {t("llm.recommended")}</span>}
+            {p.id === "anthropic" && <span className="ml-1 text-xs">★ {t("llm.recommended")}</span>}
           </button>
         ))}
       </div>
       {preset && (
         <div className="space-y-3">
-          {preset.local && <p className="text-sm text-amber-600">{t("llm.localWarning")}</p>}
-          {preset.key_url && <a className="text-sm text-brand underline" href={preset.key_url} target="_blank" rel="noreferrer">{t("llm.getKey")}</a>}
+          {preset.local && <p className="text-sm text-warning">{t("llm.localWarning")}</p>}
+          {preset.key_url && <a className="text-sm link" href={preset.key_url} target="_blank" rel="noreferrer">{t("llm.getKey")}</a>}
           {needsUrl && <Input label={t("llm.url")} value={url} onChange={(e) => setUrl(e.target.value)} />}
           {(preset.needs_api_key || preset.id === "custom") && <Input label={t("llm.key")} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />}
           {preset.kind === "azure_openai" && <Input label={t("llm.apiVersion")} value={version} onChange={(e) => setVersion(e.target.value)} />}

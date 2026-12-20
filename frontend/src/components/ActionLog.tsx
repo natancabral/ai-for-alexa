@@ -2,8 +2,8 @@ import { useT } from "../i18n";
 import { useStore } from "../store";
 
 const COLORS: Record<string, string> = {
-  ok: "text-emerald-600", confirmed: "text-emerald-600", pending: "text-amber-500",
-  error: "text-red-600", denied: "text-red-600", cancelled: "text-muted",
+  ok: "text-success", confirmed: "text-success", pending: "text-warning",
+  error: "text-danger", denied: "text-danger", cancelled: "text-muted",
 };
 
 export default function ActionLog() {
