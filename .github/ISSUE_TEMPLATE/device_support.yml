@@ -1,0 +1,7 @@
+name: Dispositivo
+description: Um dispositivo não funciona bem com a IA
+labels: [device]
+body:
+  - { type: input, id: device, attributes: { label: Fabricante e modelo }, validations: { required: true } }
+  - { type: input, id: integration, attributes: { label: Integração do Home Assistant } }
+  - { type: textarea, id: state, attributes: { label: "Domínio e atributos da entidade (HA → Ferramentas do desenvolvedor → Estados)" } }

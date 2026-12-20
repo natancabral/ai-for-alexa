@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "es2022",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "rootDir": ".",
+    "outDir": "out",
+    "strict": true
+  },
+  "include": ["src/desktop-api.d.ts", "src/pages"]
+}

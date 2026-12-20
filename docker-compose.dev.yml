@@ -1,0 +1,11 @@
+# Desenvolvimento: só o Home Assistant. Backend e frontend rodam fora (make dev).
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    network_mode: host # necessário para descoberta (mDNS/SSDP); no macOS use ports: ["8123:8123"]
+    restart: unless-stopped
+    environment:
+      - TZ=America/Sao_Paulo
+    volumes:
+      - ./ha-config:/config

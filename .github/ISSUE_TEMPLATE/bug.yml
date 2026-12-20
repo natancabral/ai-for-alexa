@@ -1,0 +1,8 @@
+name: Bug
+description: Algo não funciona
+labels: [bug]
+body:
+  - { type: textarea, id: what, attributes: { label: O que aconteceu? }, validations: { required: true } }
+  - { type: textarea, id: steps, attributes: { label: Passos para reproduzir } }
+  - { type: input, id: version, attributes: { label: Versão e hardware } }
+  - { type: textarea, id: logs, attributes: { label: Logs, description: Remova tokens e chaves antes de colar. } }
