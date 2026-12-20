@@ -1,0 +1,745 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "jarvis",
+      "intents": [
+        {
+          "name": "ComandoIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "pra {comando}",
+            "para {comando}",
+            "que {comando}",
+            "deixar {comando}",
+            "faça {comando}",
+            "faz {comando}",
+            "por favor {comando}",
+            "coloca {comando}",
+            "coloque {comando}",
+            "deixa {comando}"
+          ]
+        },
+        {
+          "name": "FaleSobreIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "me fale sobre {comando}",
+            "fale sobre {comando}",
+            "me conte sobre {comando}",
+            "sobre {comando}",
+            "quero saber sobre {comando}",
+            "me fala sobre {comando}",
+            "fala sobre {comando}",
+            "me conta sobre {comando}",
+            "conta sobre {comando}"
+          ]
+        },
+        {
+          "name": "OQueEIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "o que é {comando}"
+          ]
+        },
+        {
+          "name": "QuemEIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quem é {comando}"
+          ]
+        },
+        {
+          "name": "QuemFoiIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quem foi {comando}"
+          ]
+        },
+        {
+          "name": "QualIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "qual {comando}"
+          ]
+        },
+        {
+          "name": "ComoIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "como {comando}"
+          ]
+        },
+        {
+          "name": "OndeIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "onde {comando}"
+          ]
+        },
+        {
+          "name": "QuandoIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quando {comando}"
+          ]
+        },
+        {
+          "name": "PorQueIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "por que {comando}"
+          ]
+        },
+        {
+          "name": "QuantoIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quanto {comando}"
+          ]
+        },
+        {
+          "name": "ExpliqueIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "me explique {comando}",
+            "explique {comando}",
+            "me explica {comando}",
+            "explica {comando}"
+          ]
+        },
+        {
+          "name": "PerguntaIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "me diga {comando}",
+            "responda {comando}",
+            "quero saber {comando}",
+            "jarvis {comando}",
+            "jarvim {comando}",
+            "jarv {comando}",
+            "me fala {comando}",
+            "me conta {comando}",
+            "diga {comando}",
+            "diz {comando}",
+            "quero {comando}",
+            "gostaria de saber {comando}",
+            "você sabe {comando}",
+            "sabe {comando}"
+          ]
+        },
+        {
+          "name": "QuaisIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quais {comando}"
+          ]
+        },
+        {
+          "name": "LigarIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "liga {comando}",
+            "ligar {comando}",
+            "ligue {comando}"
+          ]
+        },
+        {
+          "name": "DesligarIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "desliga {comando}",
+            "desligar {comando}",
+            "desligue {comando}"
+          ]
+        },
+        {
+          "name": "AcenderIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "acende {comando}",
+            "acender {comando}",
+            "acenda {comando}"
+          ]
+        },
+        {
+          "name": "ApagarIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "apaga {comando}",
+            "apagar {comando}",
+            "apague {comando}"
+          ]
+        },
+        {
+          "name": "QuantosIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quantos {comando}"
+          ]
+        },
+        {
+          "name": "QuantasIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quantas {comando}"
+          ]
+        },
+        {
+          "name": "QuemIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "quem {comando}"
+          ]
+        },
+        {
+          "name": "OQueIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "o que {comando}",
+            "o que significa {comando}",
+            "o que foi {comando}"
+          ]
+        },
+        {
+          "name": "AOndeIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "aonde {comando}"
+          ]
+        },
+        {
+          "name": "SeraIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "será que {comando}"
+          ]
+        },
+        {
+          "name": "ExisteIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "existe {comando}",
+            "existem {comando}"
+          ]
+        },
+        {
+          "name": "PossoIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "posso {comando}"
+          ]
+        },
+        {
+          "name": "PodeIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "pode {comando}",
+            "você pode {comando}",
+            "poderia {comando}"
+          ]
+        },
+        {
+          "name": "TemIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "tem como {comando}",
+            "tem algum {comando}",
+            "tem alguma {comando}"
+          ]
+        },
+        {
+          "name": "DaParaIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "dá para {comando}",
+            "dá pra {comando}"
+          ]
+        },
+        {
+          "name": "PrecisoIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "preciso {comando}",
+            "preciso de {comando}"
+          ]
+        },
+        {
+          "name": "MeAjudeIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "me ajude {comando}",
+            "me ajuda {comando}"
+          ]
+        },
+        {
+          "name": "MeEnsineIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "me ensine {comando}",
+            "me ensina {comando}",
+            "ensine {comando}"
+          ]
+        },
+        {
+          "name": "CrieIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "crie {comando}",
+            "cria {comando}",
+            "invente {comando}"
+          ]
+        },
+        {
+          "name": "EscrevaIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "escreva {comando}",
+            "escreve {comando}"
+          ]
+        },
+        {
+          "name": "TraduzaIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "traduza {comando}",
+            "traduz {comando}"
+          ]
+        },
+        {
+          "name": "ResumaIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "resuma {comando}",
+            "resume {comando}"
+          ]
+        },
+        {
+          "name": "RecomendeIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "recomende {comando}",
+            "recomenda {comando}",
+            "sugira {comando}",
+            "sugere {comando}"
+          ]
+        },
+        {
+          "name": "CalculeIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "calcule {comando}",
+            "calcula {comando}"
+          ]
+        },
+        {
+          "name": "ListeIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "liste {comando}",
+            "lista {comando}"
+          ]
+        },
+        {
+          "name": "CompareIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "compare {comando}",
+            "compara {comando}"
+          ]
+        },
+        {
+          "name": "DigaIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "me informe {comando}",
+            "informe {comando}",
+            "me responda {comando}",
+            "me dá {comando}",
+            "me dê {comando}"
+          ]
+        },
+        {
+          "name": "DescrevaIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "descreva {comando}",
+            "descreve {comando}"
+          ]
+        },
+        {
+          "name": "AumentarIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "aumente {comando}",
+            "aumenta {comando}"
+          ]
+        },
+        {
+          "name": "DiminuirIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "diminua {comando}",
+            "diminui {comando}",
+            "abaixa {comando}"
+          ]
+        },
+        {
+          "name": "AbrirCoisaIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "abra {comando}"
+          ]
+        },
+        {
+          "name": "FecharIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "feche {comando}",
+            "fecha {comando}"
+          ]
+        },
+        {
+          "name": "TrancarIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "tranque {comando}",
+            "tranca {comando}"
+          ]
+        },
+        {
+          "name": "DestrancarIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "destranque {comando}",
+            "destranca {comando}"
+          ]
+        },
+        {
+          "name": "AtivarIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "ative {comando}",
+            "ativa {comando}"
+          ]
+        },
+        {
+          "name": "DesativarIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "desative {comando}",
+            "desativa {comando}"
+          ]
+        },
+        {
+          "name": "PesquiseIntent",
+          "slots": [
+            {
+              "name": "comando",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "pesquise {comando}",
+            "pesquisa {comando}",
+            "busque {comando}",
+            "busca {comando}",
+            "procure {comando}",
+            "procura {comando}",
+            "pesquise sobre {comando}",
+            "busque na internet {comando}",
+            "pesquise na internet {comando}"
+          ]
+        },
+        {
+          "name": "RespostaIntent",
+          "samples": [
+            "qual a resposta",
+            "e a resposta",
+            "e aí",
+            "já sabe",
+            "pode responder"
+          ]
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        }
+      ],
+      "types": []
+    }
+  }
+}

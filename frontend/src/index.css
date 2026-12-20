@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Paleta do painel. Os valores mudam no modo escuro; as classes nas telas não. */
+:root {
+  color-scheme: light dark;
+  --canvas: #f2f3f7;
+  --surface: #ffffff;
+  --soft: #f2f3f7;
+  --line: #e6e8ee;
+  --ink: #101014;
+  --muted: #6b6e79;
+  --brand: #e11145;
+  --brand-strong: #c20b39;
+  --brand-soft: #fde8ee;
+  --accent: #a680ff;
+  --accent-soft: #efe9ff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0f1014;
+    --surface: #191a20;
+    --soft: #23252d;
+    --line: #30323c;
+    --ink: #f4f4f6;
+    --muted: #9a9daa;
+    --brand: #ef2c5c;
+    --brand-strong: #ff4a75;
+    --brand-soft: #3a1622;
+    --accent: #b294ff;
+    --accent-soft: #2a2342;
+  }
+}
+
+@theme inline {
+  --font-sans: Poppins, "Avenir Next", ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+}
+
+body { @apply bg-canvas text-ink antialiased; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Cartão de destaque: degradê lilás das telas de resumo. */
+.hero { background: linear-gradient(120deg, #efe7ff 0%, #cdb8ff 50%, #98a2ff 100%); color: #15121f; }
+/* Faixa de chips que rola na horizontal sem barra visível. */
+.scroll-x { overflow-x: auto; scrollbar-width: none; }

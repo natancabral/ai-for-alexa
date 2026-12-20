@@ -1,0 +1,45 @@
+[project]
+name = "ai-for-alexa"
+version = "0.1.0"
+description = "Give your Alexa a real AI brain: LLM agent on top of Home Assistant."
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+dependencies = [
+  "fastapi", "uvicorn[standard]", "pydantic>=2", "pydantic-settings", "python-multipart",
+  "websockets>=14", "httpx", "anthropic", "openai", "google-genai",
+  "sqlmodel", "cryptography", "argon2-cffi", "zeroconf", "psutil",
+  "faster-whisper", "av", "openwakeword>=0.6", "piper-tts>=1.3", "sounddevice", "numpy", "webrtcvad-wheels",
+  "ask-sdk-core", "ask-sdk-webservice-support",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-asyncio", "ruff", "mypy"]
+
+[tool.uv]
+package = false
+# openwakeword pede tflite-runtime no Linux, que não tem wheel para Python 3.12; usamos ONNX.
+exclude-dependencies = ["tflite-runtime"]
+# oscrypto 1.3.0 (PyPI) quebra com OpenSSL 3.0.10+; este é o commit de correção do próprio autor.
+override-dependencies = [
+  "oscrypto @ https://github.com/wbond/oscrypto/archive/d5f3437ed24257895ae1edd9e503cfb352e635a8.zip",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["live: chama provedores reais (fora do CI)"]
+addopts = "-m 'not live'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = false

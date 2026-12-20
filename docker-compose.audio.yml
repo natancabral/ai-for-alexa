@@ -1,0 +1,5 @@
+# Voz local: ligado pelo install.sh quando o computador tem placa de som (/dev/snd).
+services:
+  ai-for-alexa:
+    devices: ["/dev/snd:/dev/snd"]
+    group_add: ["audio"]

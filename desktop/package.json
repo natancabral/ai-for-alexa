@@ -1,0 +1,75 @@
+{
+  "name": "ai-for-alexa-desktop",
+  "productName": "AI for Alexa",
+  "version": "0.1.0",
+  "description": "Janela de desktop para o painel do AI for Alexa",
+  "license": "MIT",
+  "author": "AI for Alexa contributors",
+  "private": true,
+  "main": "out/src/main/main.js",
+  "packageManager": "pnpm@10.12.4",
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('out',{recursive:true,force:true})\" && tsc -p tsconfig.json && tsc -p tsconfig.pages.json && node -e \"require('node:fs').cpSync('src/pages','out/src/pages',{recursive:true,filter:(f)=>!f.endsWith('.ts')})\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.pages.json --noEmit",
+    "start": "pnpm build && electron .",
+    "test": "pnpm build && node --test out/test/*.test.js",
+    "dist": "pnpm build && electron-builder"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron"
+    ]
+  },
+  "build": {
+    "appId": "io.github.natancabraldev.aiforalexa",
+    "files": [
+      "out/src/**",
+      "build/*.png"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Para falar com o assistente pelo chat."
+      }
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "category": "Utility"
+    },
+    "extraResources": [
+      {
+        "from": "..",
+        "to": "server",
+        "filter": [
+          "Dockerfile",
+          ".dockerignore",
+          "alexa/**",
+          "scripts/download_models.py",
+          "backend/pyproject.toml",
+          "backend/uv.lock",
+          "backend/app/**",
+          "!**/__pycache__/**",
+          "frontend/**",
+          "!frontend/node_modules{,/**}",
+          "!frontend/dist{,/**}",
+          "!**/.env*"
+        ]
+      }
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.1.2"
+  }
+}

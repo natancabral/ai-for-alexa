@@ -1,0 +1,36 @@
+name: ai-for-alexa
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    network_mode: host
+    restart: unless-stopped
+    environment: ["TZ=${TZ:-America/Sao_Paulo}"]
+    volumes:
+      - ./data/homeassistant:/config
+      - /run/dbus:/run/dbus:ro
+    profiles: ["ha"] # desligado se você já tem um Home Assistant
+
+  ai-for-alexa:
+    image: ghcr.io/natancabraldev/ai-for-alexa:${AFA_VERSION:-latest}
+    network_mode: host # enxerga o HA em localhost:8123 e a rede local
+    restart: unless-stopped
+    environment:
+      - TZ=${TZ:-America/Sao_Paulo}
+      - AFA_PORT=${AFA_PORT:-9979}
+    volumes:
+      - ./data/app:/data
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment: ["TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN:-}"]
+    network_mode: host
+    profiles: ["alexa"]
+
+  ollama:
+    image: ollama/ollama
+    restart: unless-stopped
+    volumes: ["./data/ollama:/root/.ollama"]
+    ports: ["127.0.0.1:11434:11434"]
+    profiles: ["ollama"]
