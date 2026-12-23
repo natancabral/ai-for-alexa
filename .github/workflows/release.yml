@@ -2,22 +2,90 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de uma release existente para anexar os instaladores (ex.: v0.1.1)"
+        required: true
 permissions:
   contents: write
   packages: write
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            args: --mac
+          - os: windows-latest
+            args: --win
+          - os: ubuntu-latest
+            args: --linux
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { working-directory: desktop, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: corepack enable
+      - name: Versão da tag == desktop/package.json
+        run: |
+          pkg=$(node -p "require('./package.json').version")
+          [ "$pkg" = "${TAG#v}" ] || { echo "::error::tag ${TAG#v} != desktop/package.json $pkg"; exit 1; }
+      - name: rpmbuild
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('desktop/pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Instaladores
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: pnpm exec electron-builder ${{ matrix.args }} --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ runner.os }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/*.exe
+            desktop/dist/*.AppImage
+            desktop/dist/*.deb
+            desktop/dist/*.rpm
+          if-no-files-found: error
+
   release:
+    needs: desktop
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: installers, pattern: desktop-*, merge-multiple: true }
+      - name: Checksums
+        run: cd installers && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - uses: docker/setup-qemu-action@v3
+        if: github.event_name == 'push'
       - uses: docker/setup-buildx-action@v3
+        if: github.event_name == 'push'
       - uses: docker/login-action@v3
+        if: github.event_name == 'push'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - id: meta
+        if: github.event_name == 'push'
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
@@ -26,6 +94,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest
       - uses: docker/build-push-action@v6
+        if: github.event_name == 'push'
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -34,10 +103,14 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
       - name: Notas do CHANGELOG
         run: |
-          awk -v v="${GITHUB_REF_NAME#v}" '/^## \[/{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
+          awk -v v="${TAG#v}" '/^## \[/{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
       - name: Publicar release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md \
-            docker-compose.yml docker-compose.audio.yml install.sh alexa/interaction-model.pt-BR.json
+          files="docker-compose.yml docker-compose.audio.yml install.sh alexa/interaction-model.pt-BR.json installers/*"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" $files --clobber
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file notes.md $files
+          fi
