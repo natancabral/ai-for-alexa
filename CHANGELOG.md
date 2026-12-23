@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) · [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.1.1]
+
+### Corrigido
+- Ícone do app desktop no Linux (janela, barra de tarefas e menu do AppImage).
+- Instalação e setup no Windows e em sistemas Unix.
+- Versões alinhadas entre backend, painel e app desktop.
+
 ## [0.1.0]
 
 ### Adicionado
