@@ -83,8 +83,13 @@ class Tunnel:
             env = {**os.environ, "TUNNEL_TOKEN": token} if token else dict(os.environ)
             try:
                 self._process = await asyncio.create_subprocess_exec(
-                    "cloudflared", "tunnel", "--no-autoupdate", *args,
-                    env=env, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+                    "cloudflared",
+                    "tunnel",
+                    "--no-autoupdate",
+                    *args,
+                    env=env,
+                    stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.PIPE,
                 )
             except OSError:
                 await self._stop()
