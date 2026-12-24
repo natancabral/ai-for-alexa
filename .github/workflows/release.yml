@@ -81,11 +81,11 @@ jobs:
         with:
           name: desktop-${{ runner.os }}
           path: |
-            desktop/dist/*.dmg
-            desktop/dist/*.exe
-            desktop/dist/*.AppImage
-            desktop/dist/*.deb
-            desktop/dist/*.rpm
+            desktop/dist.noindex/*.dmg
+            desktop/dist.noindex/*.exe
+            desktop/dist.noindex/*.AppImage
+            desktop/dist.noindex/*.deb
+            desktop/dist.noindex/*.rpm
           if-no-files-found: error
 
   release:

@@ -61,7 +61,7 @@ cd desktop && pnpm install && pnpm start
 
 ### Générer les installateurs
 
-Depuis la racine du projet. Chaque commande installe les dépendances de l'application et place l'installateur dans `desktop/dist/`.
+Depuis la racine du projet. Chaque commande installe les dépendances de l'application et place l'installateur dans `desktop/dist.noindex/`.
 
 ```bash
 pnpm build:mac

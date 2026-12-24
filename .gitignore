@@ -13,4 +13,5 @@ __pycache__/
 .DS_Store
 desktop/node_modules/
 desktop/dist/
+desktop/dist.noindex/
 desktop/out/

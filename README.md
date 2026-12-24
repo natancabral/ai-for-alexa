@@ -96,7 +96,7 @@ The temporary address changes when the tunnel restarts: install again from the a
 
 ### Build the installers
 
-From the project root. Each command installs the desktop dependencies and writes the installer to `desktop/dist/`.
+From the project root. Each command installs the desktop dependencies and writes the installer to `desktop/dist.noindex/`.
 
 ```bash
 pnpm build:mac

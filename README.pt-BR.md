@@ -112,7 +112,7 @@ Para gerar o instalador do app, rode `pnpm dist` em `desktop`. Detalhes: [deskto
 
 ### Gerar os instaladores
 
-Na raiz do projeto. Cada comando instala as dependências do app e grava o instalador em `desktop/dist/`.
+Na raiz do projeto. Cada comando instala as dependências do app e grava o instalador em `desktop/dist.noindex/`.
 
 ```bash
 pnpm build:mac
