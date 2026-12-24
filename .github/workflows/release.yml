@@ -104,7 +104,7 @@ jobs:
           for p in mac win linux; do ls *-"$p"-* >/dev/null 2>&1 || echo "::warning::sem instaladores de $p nesta release"; done
           ls * >/dev/null 2>&1 || { echo "::error::nenhum instalador gerado"; exit 1; }
           sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@v4
         if: github.event_name == 'push'
       - uses: docker/setup-buildx-action@v3
         if: github.event_name == 'push'
