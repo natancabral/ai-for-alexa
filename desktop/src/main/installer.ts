@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { alexaServices, parseToken, PROXY_SCRIPT, quickTunnelUrl, type Tunnel } from "./alexa";
+import { alexaServices, parseDomain, parseToken, PROXY_SCRIPT, quickTunnelUrl, type Tunnel } from "./alexa";
 import { docker, dockerEnv } from "./docker";
 
 const PUBLISHED = "ghcr.io/natancabral/ai-for-alexa:latest";
@@ -114,13 +114,30 @@ export interface InstallResult {
   alexa: { tunnel: Tunnel; url: string | null } | null;
 }
 
+/** Como a Alexa chega ao servidor: endereço temporário sorteado ou o domínio do usuário. */
+export type AlexaMode = "quick" | "domain";
+
+export interface InstallState {
+  installed: boolean;
+  alexa: boolean;
+  withHa: boolean;
+  mode: AlexaMode;
+  domain: string;
+}
+
 /** O que a instalação anterior escolheu, para a tela já vir marcada. */
-export function installState(dir: string): { installed: boolean; alexa: boolean; withHa: boolean } {
+export function installState(dir: string): InstallState {
   try {
     const state = JSON.parse(fs.readFileSync(path.join(dir, "install.json"), "utf8"));
-    return { installed: true, alexa: state.alexa === true, withHa: Boolean(state.haPort) };
+    return {
+      installed: true,
+      alexa: state.alexa === true,
+      withHa: Boolean(state.haPort),
+      mode: state.tunnel === "token" ? "domain" : "quick",
+      domain: typeof state.domain === "string" ? state.domain : "",
+    };
   } catch {
-    return { installed: false, alexa: false, withHa: false };
+    return { installed: false, alexa: false, withHa: false, mode: "quick", domain: "" };
   }
 }
 
@@ -194,6 +211,13 @@ export interface InstallOptions {
   alexa?: boolean;
   /** Token de um túnel com domínio próprio; vazio mantém o salvo ou usa endereço temporário. */
   token?: string;
+  /**
+   * "quick" apaga o token salvo e usa endereço temporário; "domain" exige um token (digitado ou salvo).
+   * Sem modo, vale o token: digitado, salvo ou nenhum.
+   */
+  mode?: AlexaMode;
+  /** Endereço do domínio próprio, ex.: alexa.seudominio.com.br. */
+  domain?: string;
   project?: string;
   startPort?: number;
   say: Line;
@@ -201,13 +225,15 @@ export interface InstallOptions {
 }
 
 export async function install(options: InstallOptions): Promise<InstallResult> {
-  const { dir, source, withHa, alexa = false, token = "", project = "ai-for-alexa-desktop", startPort = 9979, say, log } = options;
-  const typed = token.trim() ? parseToken(token) : null;
-  if (alexa && token.trim() && !typed) throw new Error("badToken");
+  const { dir, source, withHa, alexa = false, token = "", mode, domain = "", project = "ai-for-alexa-desktop", startPort = 9979, say, log } = options;
+  const typed = token.trim() && mode !== "quick" ? parseToken(token) : null;
+  if (alexa && token.trim() && mode !== "quick" && !typed) throw new Error("badToken");
+  const host = alexa && mode === "domain" ? parseDomain(domain) : null;
+  if (alexa && mode === "domain" && !host) throw new Error("badDomain");
   say("findingDocker");
   await ensureDocker(say);
   const stateFile = path.join(dir, "install.json");
-  let state: { port?: number; haPort?: number | null } = {};
+  let state: { port?: number; haPort?: number | null; domain?: string } = {};
   try {
     state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
   } catch {
@@ -231,21 +257,24 @@ export async function install(options: InstallOptions): Promise<InstallResult> {
   // Instalações anteriores guardavam o token num .env: passa para o banco e apaga o arquivo.
   const envFile = path.join(dir, ".env");
   const old = fs.existsSync(envFile) ? parseToken(fs.readFileSync(envFile, "utf8").split("=").slice(1).join("=")) : null;
-  const fresh = alexa ? (typed ?? old) : "";
+  const fresh = !alexa || mode === "quick" ? "" : (typed ?? old);
   if (fresh !== null) await save(compose, "cloudflare_tunnel_token", fresh);
   fs.rmSync(envFile, { force: true });
   const secret = alexa ? await output([...compose, "exec", "-T", "ai-for-alexa", "python", "-c", STORE]) : "";
 
+  if (alexa && mode === "domain" && !secret) throw new Error("needToken");
   const tunnel: Tunnel | null = alexa ? (secret ? "token" : "quick") : null;
+  // Sem modo (pedido do painel), mantém o domínio que já estava salvo.
+  const named = tunnel === "token" ? (host ?? state.domain ?? "") : "";
   if (tunnel) fs.writeFileSync(path.join(dir, "alexa-proxy.py"), PROXY_SCRIPT, { mode: 0o644 });
   write(tunnel);
-  fs.writeFileSync(stateFile, JSON.stringify({ port, haPort, alexa }));
+  fs.writeFileSync(stateFile, JSON.stringify({ port, haPort, alexa, tunnel, domain: named }));
   // --remove-orphans derruba o túnel quando a opção da Alexa é desmarcada.
   await run([...compose, "up", "-d", "--remove-orphans"], log, undefined, { CLOUDFLARE_TUNNEL_TOKEN: secret });
   await waitHealthy(url);
   if (!tunnel) return { url, haPort, alexa: null };
   say("openingTunnel");
-  const address = tunnel === "quick" ? await findTunnelUrl(compose) : null;
+  const address = tunnel === "quick" ? await findTunnelUrl(compose) : named ? `https://${named}` : null;
   // Se falhar, o endereço ainda aparece na tela de instalação.
   if (address) await save(compose, "alexa_public_url", address).catch(() => undefined);
   return { url, haPort, alexa: { tunnel, url: address && `${address}/alexa` } };

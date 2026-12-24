@@ -1,5 +1,6 @@
 // Contrato entre o preload e as telas locais.
 type Result = { ok: true; message: string } | { ok: false; message: string };
+type AlexaChoice = { mode: "quick" | "domain"; token: string; domain: string };
 type AlexaAccess = { tunnel: "quick" | "token"; url: string | null } | null;
 type InstallResult = { ok: true; url: string; ha: string | null; alexa: AlexaAccess } | { ok: false; message: string };
 
@@ -16,8 +17,8 @@ interface DesktopBridge {
   setPassword(password: string, haUser?: string): Promise<Result>;
   back(): Promise<unknown>;
   showInstall(): Promise<unknown>;
-  installState(): Promise<{ installed: boolean; alexa: boolean } | null>;
-  install(withHa: boolean, alexa: boolean, token: string): Promise<InstallResult>;
+  installState(): Promise<{ installed: boolean; alexa: boolean; mode: "quick" | "domain"; domain: string } | null>;
+  install(withHa: boolean, alexa: boolean, access: AlexaChoice): Promise<InstallResult>;
   openPanel(): Promise<unknown>;
   canEnableAlexa(): Promise<boolean>;
   enableAlexa(token: string): Promise<{ ok: true; url: string | null; tunnel: "quick" | "token" } | { ok: false; message: string }>;

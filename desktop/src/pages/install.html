@@ -6,7 +6,9 @@
     <title>AI for Alexa</title>
     <link rel="stylesheet" href="theme.css" />
     <style>
-      #tunnel:not([hidden]) { display: grid; gap: 10px; }
+      #tunnel:not([hidden]), #domain-box:not([hidden]) { display: grid; gap: 10px; }
+      #domain-box { padding-left: 26px; }
+      input[type="radio"] { width: 16px; min-height: 16px; accent-color: var(--ink); }
     </style>
   </head>
   <body>
@@ -18,7 +20,13 @@
       <label><input type="checkbox" id="alexa" /> <span data-t="withAlexa"></span></label>
       <div id="tunnel" hidden>
         <p data-t="alexaHint"></p>
-        <input id="token" type="password" autocomplete="off" data-label="alexaToken" />
+        <label><input type="radio" name="mode" value="quick" id="mode-quick" checked /> <span data-t="modeQuick"></span></label>
+        <label><input type="radio" name="mode" value="domain" id="mode-domain" /> <span data-t="modeDomain"></span></label>
+        <div id="domain-box" hidden>
+          <p data-t="domainHint"></p>
+          <input id="domain" type="text" autocomplete="off" spellcheck="false" data-label="alexaDomainHost" />
+          <input id="token" type="password" autocomplete="off" data-label="alexaToken" />
+        </div>
       </div>
       <button id="start" data-t="install"></button>
       <button type="button" id="open" hidden data-t="continue"></button>

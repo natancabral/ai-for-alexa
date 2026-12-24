@@ -106,7 +106,7 @@ Menu **Conta → Verificar instalação…** mostra o que está funcionando e o 
 | A Alexa parou depois de reiniciar o computador | O endereço temporário mudou. Instale de novo pelo app e atualize o endpoint no console |
 | A IA local não responde | Abra o Ollama |
 
-Para um endereço fixo, você precisa de um domínio na Cloudflare: crie um túnel apontando para `http://alexa-proxy:8080` e cole o token na tela de instalação.
+Para um endereço fixo, você precisa de um domínio na Cloudflare: crie um túnel apontando para `http://alexa-proxy:8080` e, na tela de instalação, escolha **Meu domínio**. Passo a passo em [docs/dominio-proprio](docs/dominio-proprio/README.md).
 
 Para gerar o instalador do app, rode `pnpm dist` em `desktop`. Detalhes: [desktop/README.md](desktop/README.md).
 

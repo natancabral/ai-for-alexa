@@ -90,7 +90,7 @@ In the [Alexa Developer Console](https://developer.amazon.com/alexa/console/ask)
 
 **Account → Check installation…** shows what works and what is missing.
 
-The temporary address changes when the tunnel restarts: install again from the app and update the endpoint. For a fixed address, create a Cloudflare tunnel on your own domain pointing to `http://alexa-proxy:8080` and paste its token in the install screen.
+The temporary address changes when the tunnel restarts: install again from the app and update the endpoint. For a fixed address, create a Cloudflare tunnel on your own domain pointing to `http://alexa-proxy:8080` and choose **My domain** in the install screen. Step by step (Portuguese): [docs/dominio-proprio](docs/dominio-proprio/README.md).
 
 `pnpm dist` builds an unsigned installer. Details: [desktop/README.md](desktop/README.md).
 

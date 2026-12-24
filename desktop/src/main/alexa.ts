@@ -69,6 +69,12 @@ export function parseToken(text: string): string | null {
   return /^eyJ[A-Za-z0-9_=-]{20,}$/.test(last) ? last : null;
 }
 
+/** O endereço que o usuário digitou para o domínio próprio, só o host: "https://Alexa.x.com/alexa" vira "alexa.x.com". */
+export function parseDomain(text: string): string | null {
+  const host = text.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/+$/, "").replace(/\/alexa$/, "");
+  return /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host) ? host : null;
+}
+
 /** O endereço temporário mais recente nos registros do cloudflared. */
 export function quickTunnelUrl(logs: string): string | null {
   return logs.match(/https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/g)?.pop() ?? null;

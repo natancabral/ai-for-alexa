@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import net from "node:net";
-import { parseToken, quickTunnelUrl } from "../src/main/alexa";
+import { parseDomain, parseToken, quickTunnelUrl } from "../src/main/alexa";
 import { composeFile, freePort } from "../src/main/installer";
 
 test("no Mac publica só na própria máquina; no Linux usa a rede do host", () => {
@@ -36,4 +36,15 @@ test("lê o token colado e o endereço do túnel", () => {
   assert.equal(parseToken(`cloudflared service install ${token}`), token);
   assert.equal(parseToken("abc\nX=1"), null);
   assert.equal(quickTunnelUrl("https://api.trycloudflare.com x https://a-b.trycloudflare.com |"), "https://a-b.trycloudflare.com");
+});
+
+test("endereço do domínio próprio: só o host, sem esquema nem /alexa", () => {
+  assert.equal(parseDomain("alexa.gnnc.com.br"), "alexa.gnnc.com.br");
+  assert.equal(parseDomain(" https://Alexa.Exemplo.com/alexa/ "), "alexa.exemplo.com");
+  assert.equal(parseDomain("http://alexa.exemplo.com/"), "alexa.exemplo.com");
+  assert.equal(parseDomain("exemplo"), null);
+  assert.equal(parseDomain("alexa.exemplo.com/outra"), null);
+  assert.equal(parseDomain("alexa exemplo.com"), null);
+  assert.equal(parseDomain("-x.exemplo.com"), null);
+  assert.equal(parseDomain(""), null);
 });

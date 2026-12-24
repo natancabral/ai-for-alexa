@@ -184,9 +184,15 @@ const sourceDir = () =>
   app.isPackaged ? path.join(process.resourcesPath, "server") : path.join(ROOT, "..");
 
 let installing = false;
+/** O que a tela de instalação manda sobre o túnel; qualquer outra forma vira endereço temporário. */
+function alexaAccess(value: unknown): { mode: "quick" | "domain"; token: string; domain: string } {
+  const v = (value ?? {}) as Record<string, unknown>;
+  const text = (key: string) => (typeof v[key] === "string" ? (v[key] as string).slice(0, 4096) : "");
+  return { mode: v.mode === "domain" ? "domain" : "quick", token: text("token"), domain: text("domain") };
+}
 const serverDir = () => path.join(app.getPath("userData"), "server");
 ipcMain.handle("install-state", (event) => (fromPage(event, INSTALL) ? installState(serverDir()) : null));
-ipcMain.handle("install", async (event, withHa: unknown, alexa: unknown, token: unknown) => {
+ipcMain.handle("install", async (event, withHa: unknown, alexa: unknown, choice: unknown) => {
   if (!fromPage(event, INSTALL)) return { ok: false, message: t("refused") };
   if (installing) return { ok: false, message: t("busy") };
   installing = true;
@@ -197,7 +203,7 @@ ipcMain.handle("install", async (event, withHa: unknown, alexa: unknown, token: 
       source: sourceDir(),
       withHa: withHa === true,
       alexa: alexa === true,
-      token: typeof token === "string" ? token : "",
+      ...alexaAccess(choice),
       say: (key) => send("install-step")(t(key)),
       log: send("install-log"),
     });
