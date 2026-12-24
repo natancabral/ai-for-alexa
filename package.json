@@ -4,9 +4,11 @@
   "private": true,
   "packageManager": "pnpm@10.12.4",
   "scripts": {
-    "build:mac": "pnpm -C desktop install && pnpm -C desktop build:mac",
-    "build:linux:debian": "pnpm -C desktop install && pnpm -C desktop build:linux:debian",
-    "build:linux:rpm": "pnpm -C desktop install && pnpm -C desktop build:linux:rpm",
-    "build:win64": "pnpm -C desktop install && pnpm -C desktop build:win64"
+    "version:minor": "node scripts/bump-version.mjs minor",
+    "version:patch": "node scripts/bump-version.mjs patch",
+    "build:mac": "node scripts/bump-version.mjs --if-released && pnpm -C desktop install && pnpm -C desktop build:mac",
+    "build:linux:debian": "node scripts/bump-version.mjs --if-released && pnpm -C desktop install && pnpm -C desktop build:linux:debian",
+    "build:linux:rpm": "node scripts/bump-version.mjs --if-released && pnpm -C desktop install && pnpm -C desktop build:linux:rpm",
+    "build:win64": "node scripts/bump-version.mjs --if-released && pnpm -C desktop install && pnpm -C desktop build:win64"
   }
 }
