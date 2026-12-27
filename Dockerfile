@@ -8,14 +8,14 @@ COPY frontend/ .
 RUN pnpm build
 
 # 2) dependências Python
-FROM python:3.12-slim AS deps
+FROM python:3.15-slim AS deps
 RUN pip install --no-cache-dir uv
 WORKDIR /app
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN UV_COMPILE_BYTECODE=1 UV_PYTHON_DOWNLOADS=never uv sync --frozen --no-dev --no-cache
 
 # 3) imagem final
-FROM python:3.12-slim
+FROM python:3.15-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libportaudio2 curl \
  && rm -rf /var/lib/apt/lists/* \
